@@ -173,6 +173,8 @@
      cloud = { site, token }: the website's address and this device's key (from the church password). Without a key
      the library is read-only (or closed, as the desktop app's Settings say). Files are saved in pieces of 1.9 MB. */
   let cloud = null, crev = {}, crevs = null, crevsAt = 0; const CMAX = 20e6;
+  // 0.0.1: where the library is, for messages (they said Google Drive on Cloudflare too)
+  const place = () => (cloud ? 'Cloudflare' : 'Google Drive');
   // Cloudflare's free plan answers 100,000 requests a day: a sync that finds nothing new costs one request (revs)
   async function cloudRevs() {
     if (!crevs || Date.now() - crevsAt > 3000) { crevs = (await capi('revs')).revs || {}; crevsAt = Date.now(); }
@@ -610,7 +612,7 @@
       songs.push(song);
       done++;
       tell('songs', done, todo.length);
-      if (progress && todo.length > 20 && done % 25 === 0) progress(`Downloading songs from Google Drive… ${done}/${todo.length}`);
+      if (progress && todo.length > 20 && done % 25 === 0) progress(`Downloading songs from ${place()}… ${done}/${todo.length}`);
     });
     return { songs: songs.filter(s => s.sections.length), cache: newCache, missing: [] };
   }
@@ -649,7 +651,7 @@
       if (c && (c.mtime === e.mtime || (c.size === e.size && e.size > 0))) bible = c.bible;
       else {
         tell('bibles', got++, toGet);
-        if (progress) progress(`Downloading ${name.replace(/\.xml(\.gz)?$/i, '')} from Google Drive…`);
+        if (progress) progress(`Downloading ${name.replace(/\.xml(\.gz)?$/i, '')} from ${place()}…`);
         try { bible = CMBible.parseBibleXml(await gunzip(await fetchBytes('bibles', name, e)), name.replace(/\.gz$/i, '')); }
         catch (err) { if (err.name === 'OfflineError' || err.name === 'AuthError') throw err; errors.push(`${name}: ${err.message}`); continue; }
       }
@@ -678,7 +680,7 @@
   // 17.7.6: a file in Drive that isn't readable JSON (damaged, or something else saved under that name): a plain message
   function parseFile(bytes, name) {
     try { return JSON.parse(CMZip.decodeText(bytes)); }
-    catch (e) { throw new Error(`“${name.replace(/\.json$/i, '')}” in Google Drive is damaged and can't be read (it isn't a file this app saved)`); }
+    catch (e) { throw new Error(`“${name.replace(/\.json$/i, '')}” in ${place()} is damaged and can't be read (it isn't a file this app saved)`); }
   }
   async function readSchedule(name) {
     if (!index.schedules.has(name)) await listDir('schedules');
@@ -779,7 +781,7 @@
     const key = dir || 'videos';
     if (!index[key].has(name)) await listDir(key);
     const e = index[key].get(name);
-    if (!e) throw new Error('Video not found in Google Drive');
+    if (!e) throw new Error(`Video not found in ${place()}`);
     return fetchBlob(key, name, e);
   }
   async function writeVideo(name, blob, onProgress, dir) {

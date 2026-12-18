@@ -2,6 +2,8 @@
    Cached copies are shown at once, and an updated copy is fetched in the background. After an upload the
    new version installs itself here, and the page switches to it (see registerOffline in js/app.js). */
 const CACHE = 'worshiplink-v0.0.1';
+// 0.0.1 (third round): this file changes whenever the app's files must reach every browser at once (here: the library
+// on Cloudflare read back right), so the new version installs itself and the page switches to it on the first visit
 const FILES = [
   './', 'index.html', 'css/app.css',
   'js/zip.js', 'js/bible.js', 'js/songs.js', 'js/songimport.js', 'js/store.js', 'js/config.js', 'js/sitelib.js', 'js/gdrive.js', 'js/localdir.js', 'js/output.js', 'js/stage.js', 'js/notes.js', 'js/version.js', 'js/theme.js', 'js/stream.js', 'js/cameras.js', 'js/remote-host.js', 'js/remote.js', 'remote.html', 'vendor/peerjs.min.js', 'vendor/qrcode.js', 'js/app.js',

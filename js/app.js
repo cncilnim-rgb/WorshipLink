@@ -4166,7 +4166,7 @@
       let i = 0, got = 0;
       for (const n of missing) {
         if (!local) syncProgress('videos', i, missing.length);
-        toast(local ? `Loading video ${++i} of ${missing.length} from the library folder…` : `Downloading video ${++i} of ${missing.length} from Google Drive…`, '', 'viddl', 600000);
+        toast(local ? `Loading video ${++i} of ${missing.length} from the library folder…` : `Downloading video ${++i} of ${missing.length} from ${libWord()}…`, '', 'viddl', 600000);
         try { await cacheVideo(n, await LIB().readVideo(n)); got++; applyCustoms(true); }
         catch (e) {
           if (e.name === 'OfflineError' || e.name === 'AuthError') break;
@@ -5631,7 +5631,7 @@
     el.hidden = false; el.className = 'lib-sync';
     // the kind ("songs") on wide screens only (CSS); the numbers count the files being downloaded of that kind
     el.innerHTML = '<i class="spin"></i><b class="t">' + (SYNC.total ? `Syncing <span class="k">${esc(SYNC_WORDS[SYNC.what] || SYNC.what)} </span>${SYNC.done}/${SYNC.total}` : 'Syncing…') + '</b>';
-    el.title = SYNC.total ? `Downloading ${SYNC_WORDS[SYNC.what] || SYNC.what} from Google Drive: ${SYNC.done} of ${SYNC.total}` : 'Checking Google Drive for changes';
+    el.title = SYNC.total ? `Downloading ${SYNC_WORDS[SYNC.what] || SYNC.what} from ${libWord()}: ${SYNC.done} of ${SYNC.total}` : `Checking ${libWord()} for changes`;
   }
   function syncStart() { SYNC.on = true; SYNC.shown = true; SYNC.total = 0; renderSync(); deskLoading({ step: 'sync' }); }
   function syncProgress(what, done, total) {
@@ -8303,7 +8303,12 @@
       S.redirected = CMDrive.handleRedirect();   // just back from Google's sign-in page (installed phone apps)
       // 1.0.0: Offline mode (desktop app) — remembered on this computer and in the library folder's index
       if (desk() && (lsGet(MODE_KEY) === 'offline' || CMLocal.mode === 'offline')) { S.libMode = 'offline'; CMDrive.setOffline(true); }
-      if (!S.redirected && await cloudDetect()) await loadFromCaches();   // 1.5.0: the library on Cloudflare (its saved copy first)
+      if (!S.redirected && await cloudDetect()) {   // 1.5.0: the library on Cloudflare (its saved copy first)
+        // 0.0.1: what was read through the first library server on Cloudflare came back scrambled (D1 gives a stored file
+        // back as an Array of numbers, which that server sent on as text): such a device reads the whole library again, once
+        if (lsGet('cm-cloud-read') !== '2') { await clearCaches(); lsSet('cm-cloud-read', '2'); keepNow(); }
+        await loadFromCaches();
+      }
       else if (link || S.redirected || offlineMode()) {
         // Show the saved copy at once; it syncs from Google Drive in the background.
         S.folder = { kind: 'drive', status: 'signedout', name: link ? link.email : '', offline: !navigator.onLine };

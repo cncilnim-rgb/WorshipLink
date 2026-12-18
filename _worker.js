@@ -150,7 +150,8 @@ async function api(req, env, url) {
     if (!/^[0-9a-f]{16,40}$/.test(blob || '')) return fail(400, 'Unknown file');
     const p = await db.prepare('SELECT data FROM parts WHERE blob = ? AND i = ?').bind(blob, i).first();
     if (!p) return fail(404, 'That file is no longer there');
-    return new Response(p.data, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...CORS } });
+    // 0.0.1: D1 gives a BLOB back as an Array of numbers (Miniflare and Node's SQLite give bytes): always send bytes
+    return new Response(new Uint8Array(p.data), { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...CORS } });
   }
 
   // ---- Everything else needs the password (a device that entered it) ----
