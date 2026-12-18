@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<meta name="referrer" content="no-referrer">
+<title>WorshipLink Connect</title>
+<!-- 1.4.2: WorshipLink Connect, on the phone, tablet or TV. The QR code in WorshipLink → Connect opens this page with the
+     computer's link and PIN after the # (never sent anywhere); here the device chooses what it is for, and goes there:
+       Main Screen or Stage   the TV page (a TV, a tablet on a music stand)
+       Remote                 the phone remote
+       Stream picture         the stream's picture (the camera chosen for the stream, with the lower third); "Window" until 1.5.0
+       Camera N               the phone camera page, asking for camera N
+     On the church Wi-Fi the desktop app serves this page itself (lan.js), from its own secure server (https): a phone
+     that becomes a camera then stays on that one secure address, so it asks for the camera once. The other parts come
+     from the app's ordinary server on the Wi-Fi (…&p=<its port>). Over the internet it is on the website, with the rest.
+     Everything is inside this one file (an iPhone may refuse other files from a computer with its own certificate).
+     Plain ES2017: smart TVs' browsers open it too. -->
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;min-height:100%;background:#121418;color:#e7e9ee;font:15px/1.45 'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto;padding:18px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+.sec{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#8b93a3;word-break:break-all}
+.sec svg{width:13px;height:13px;flex:none}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:40px;height:40px;color:#e2b04a;flex:none}
+h1{margin:0;font-size:21px;font-weight:700}
+.church{color:#8b93a3;font-size:13px;margin-top:2px}
+.q{margin:0;font-size:16px;font-weight:600}
+section{display:flex;flex-direction:column;gap:8px}
+h2{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8b93a3}
+a.it{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;box-sizing:border-box;border-radius:10px;border:1px solid #2b3039;background:#20242b;color:#e7e9ee;text-decoration:none}
+a.it:hover,a.it:focus-visible{border-color:#e2b04a;outline:none}
+a.it svg{width:22px;height:22px;flex:none;color:#e2b04a}
+a.it .t1{display:block;font-size:15px;font-weight:600}
+a.it .t2{display:block;font-size:12.5px;color:#8b93a3;margin-top:2px}
+a.it.last{border-color:#6b5a2e}
+a.it.last .t1::after{content:' · last time';font-weight:400;color:#e2b04a;font-size:12.5px}
+.cams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+a.cam{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:10px;border:1px solid #2b3039;background:#20242b;color:#e7e9ee;text-decoration:none;font-weight:600;font-size:14px}
+a.cam:hover,a.cam:focus-visible{border-color:#e2b04a;outline:none}
+a.cam svg{width:20px;height:20px;color:#e2b04a}
+a.cam.last{border-color:#6b5a2e}
+.hint{margin:0;font-size:12.5px;line-height:1.5;color:#8b93a3}
+.none{padding:18px;border:1px dashed #2b3039;border-radius:10px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="sec" id="secure" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="where"></span></div>
+  <div class="brand">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><g fill="currentColor"><path d="M245.1,234.6 L343.2,170.6 L326.8,145.4 L228.7,209.5 Z"/><path d="M228.7,302.5 L326.8,366.6 L343.2,341.4 L245.1,277.4 Z"/><circle cx="335" cy="158" r="52"/><circle cx="335" cy="354" r="52"/><path fill-rule="evenodd" d="M121,256 a64,64 0 1,0 128,0 a64,64 0 1,0 -128,0 Z M174,212 L196,212 L196,232 L217,232 L217,254 L196,254 L196,296 L174,296 L174,254 L153,254 L153,232 L174,232 Z"/></g></svg>
+    <div><h1>WorshipLink Connect</h1><div class="church" id="church"></div></div>
+  </div>
+
+  <div id="choose" hidden>
+    <p class="q" style="margin-bottom:16px">What is this device for?</p>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <section>
+        <h2>Monitor</h2>
+        <a class="it" id="goMain" data-k="main" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><span class="t1">Main Screen</span><span class="t2">The slides, as on the projector — for a TV the church watches</span></span></a>
+        <a class="it" id="goStage" data-k="stage" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 7h5M15 7h3M6 11h12M7 21l2-5M17 21l-2-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><span class="t1">Stage</span><span class="t2">The words, the time and the timer — for the musicians</span></span></a>
+      </section>
+      <section>
+        <h2>Control</h2>
+        <a class="it" id="goRemote" data-k="remote" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><span class="t1">Remote</span><span class="t2">Change the slides from this phone or tablet</span></span></a>
+      </section>
+      <section>
+        <h2>Stream</h2>
+        <a class="it" id="goWindow" data-k="window" href="#"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M5 14h14" stroke-linecap="round"/></svg><span><span class="t1">Stream picture</span><span class="t2">The camera with the words — for a TV in another room</span></span></a>
+        <div class="cams" id="cams"></div>
+        <p class="hint" id="camNote" hidden></p>
+      </section>
+    </div>
+  </div>
+
+  <p class="hint none" id="nolink" hidden>Scan the QR code in <b>WorshipLink → Connect</b> on the computer to choose what this device is for.</p>
+  <p class="hint" id="foot" hidden></p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  };
+  // the link from the QR code (after the #), or the one this device used last (opened again from a bookmark)
+  var hash = location.hash.length > 1 ? location.hash.slice(1) : '';
+  var p = new URLSearchParams(hash);
+  var ok = function (q) { return /^cmp-[a-z0-9]{6,}$/.test(q.get('id') || '') && /^\d{4}$/.test(q.get('pin') || ''); };
+  if (!ok(p)) { var saved = store.get('cm-connect'); if (saved) { p = new URLSearchParams(saved); hash = saved; } }
+  if (!ok(p)) { $('nolink').hidden = false; return; }
+  store.set('cm-connect', hash);
+  try { history.replaceState(null, '', location.pathname + location.search + '#' + hash); } catch (e) { /* ignore */ }
+
+  var id = p.get('id'), pin = p.get('pin');
+  var cid = /^cmc-[a-z0-9]{6,}$/.test(p.get('cid') || '') ? p.get('cid') : '', cpin = /^\d{4}$/.test(p.get('cpin') || '') ? p.get('cpin') : '';
+  var port = /^\d{2,5}$/.test(p.get('p') || '') ? p.get('p') : '';          // the desktop app's ordinary server (Wi-Fi)
+  var cams = String(p.get('cams') || '').split(',').map(Number).filter(function (n) { return n >= 1 && n <= 5; });
+  var church = String(p.get('n') || '').slice(0, 40);
+  if (church) $('church').textContent = church;
+
+  var host = location.hostname, wifi = !!port, secure = location.protocol === 'https:';
+  var q = function (o) { return Object.keys(o).filter(function (k) { return o[k] !== ''; }).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); };
+  var here = function (file) { return location.pathname.replace(/[^/]*$/, '') + file; };   // the website: next to this page
+  var base = 'http://' + host + ':' + port;
+  var links = wifi ? {
+    main: base + '/main#' + q({ id: id, pin: pin }),
+    stage: base + '/stage#' + q({ id: id, pin: pin }),
+    remote: base + '/remote#' + q({ id: id, pin: pin }),
+    window: cid ? base + '/camlink#' + q({ cam: 'stream', id: cid, pin: cpin }) : ''
+  } : {
+    main: here('tv.html') + '#' + q({ id: id, pin: pin }),
+    stage: here('tv.html') + '#' + q({ id: id, pin: pin, view: 'stage' }),
+    remote: here('remote.html') + '#' + q({ id: id, pin: pin }),
+    window: cid ? here('camlink.html') + '#' + q({ id: cid, pin: cpin, cam: 'stream' }) : ''
+  };
+  // a phone camera needs a secure page: on the Wi-Fi, this same secure address (it asks for the camera once)
+  var camUrl = function (n) {
+    if (!cid || !cpin) return '';
+    if (wifi) return secure ? location.protocol + '//' + location.host + '/camera#' + q({ id: cid, pin: cpin, cam: n }) : '';
+    return here('camera.html') + '#' + q({ id: cid, pin: cpin, cam: n });
+  };
+
+  var last = store.get('cm-connect-last') || '';
+  var pick = function (a, k, url) {
+    if (!url) { a.hidden = true; return; }
+    a.href = url;
+    if (k === last) a.classList.add('last');
+    a.addEventListener('click', function () { store.set('cm-connect-last', k); });
+  };
+  pick($('goMain'), 'main', links.main);
+  pick($('goStage'), 'stage', links.stage);
+  pick($('goRemote'), 'remote', links.remote);
+  pick($('goWindow'), 'window', links.window);
+  var camIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var box = $('cams'), any = false;
+  cams.forEach(function (n) {
+    var url = camUrl(n);
+    if (!url) return;
+    var a = document.createElement('a');
+    a.className = 'cam' + ('cam' + n === last ? ' last' : '');
+    a.href = url;
+    a.innerHTML = camIcon + '<span></span>';
+    a.lastChild.textContent = 'Camera ' + n;
+    a.addEventListener('click', function () { store.set('cm-connect-last', 'cam' + n); });
+    box.appendChild(a); any = true;
+  });
+  box.hidden = !any;
+  if (cams.length && !any) { $('camNote').hidden = false; $('camNote').textContent = 'Phone cameras need the secure link: scan the QR code again (WorshipLink → Connect).'; }
+
+  $('secure').hidden = false;
+  $('where').textContent = (secure ? 'Secure link · ' : '') + location.host;
+  $('foot').hidden = false;
+  $('foot').textContent = (secure ? 'The link is secure (https), so a phone that becomes a camera asks for the camera only the first time. ' : '')
+    + 'To change what this device is for, scan the code again.';
+  $('choose').hidden = false;
+})();
+</script>
+</body>
+</html>

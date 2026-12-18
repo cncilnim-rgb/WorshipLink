@@ -1,0 +1,16 @@
+{
+  "id": "camera",
+  "name": "WorshipLink Camera",
+  "short_name": "WL Camera",
+  "start_url": "camera.html",
+  "description": "A phone camera for WorshipLink's live stream",
+  "scope": "camera",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "icons": [
+    { "src": "icons/camera-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/camera-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/camera-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

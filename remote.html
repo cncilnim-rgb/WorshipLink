@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>Remote — WorshipLink</title>
+<link rel="icon" href="icons/remote-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/remote-192.png" sizes="192x192">
+<!-- Installable as its own app (Android: ⋮ → Install app / Add to Home screen; iPhone: Share → Add to Home Screen) -->
+<link rel="manifest" href="manifest-remote.json">
+<link rel="apple-touch-icon" href="icons/remote-apple-touch.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WL Remote">
+<meta name="application-name" content="WorshipLink Remote">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="js/version.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/shortcut.js"></script>
+<link rel="stylesheet" href="css/remote.css">
+</head>
+<body>
+<!-- Icons for the tablet layout (the computer's own) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9h10M7 12.5h6M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5v3.5M18.5 6.5l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 10h9M7.5 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c4 0 6 10 10 10H21M3 17h3.5c1.6 0 2.8-1.6 3.9-3.6M13.6 9.6C14.7 8.1 15.6 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<header class="top">
+  <span class="dot" id="dot"></span>
+  <b id="church">WorshipLink</b>
+  <span class="conn" id="conn">Connecting…</span>
+  <button class="pair-btn theme-btn" id="themeBtn" title="Change the colours" aria-label="Change the colours"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  <button class="pair-btn" id="pairChange" title="Connect to a different computer" aria-label="Connect to a different computer" hidden>⇄</button>
+</header>
+
+<!-- The start (1.0.0, seventh round: every time, not only the first): scan the QR code from the control computer, or paste its link -->
+<section id="pairScreen" class="pin-screen" hidden>
+  <h2>Connect to WorshipLink</h2>
+  <!-- 1.4.0: the computer this phone used last, one tap away (the link and PIN are kept on the phone) -->
+  <button class="big primary wide" id="lastBtn" hidden></button>
+  <p>On the control computer, click <b>Connect</b> and scan the QR code it shows: its <b>Wi-Fi</b> code (this phone on the same Wi-Fi as the computer) or its <b>Internet</b> code.</p>
+  <button class="big primary wide" id="scanBtn">Scan the QR code</button>
+  <div class="scan" id="scanBox" hidden>
+    <video id="scanVideo" playsinline muted></video>
+    <p>Point the camera at the QR code…</p>
+    <button class="big" id="scanStop">Cancel</button>
+  </div>
+  <p class="or">or paste the link from the control computer (<b>Copy link</b>)</p>
+  <input id="linkInput" placeholder="https://…/remote.html#id=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="big wide" id="linkGo">Connect</button>
+  <p class="err" id="pairErr"></p>
+  <div id="scPair" hidden></div>
+  <p class="app-ver"></p>
+</section>
+
+<!-- PIN / connect screen -->
+<section id="pinScreen" class="pin-screen" hidden>
+  <h2>Connect to WorshipLink</h2>
+  <p>Enter the 4-digit PIN shown on the control computer (Connect).</p>
+  <input id="pinInput" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••">
+  <button class="big primary" id="pinGo">Connect</button>
+  <p class="err" id="pinErr"></p>
+  <p><button class="link-btn" id="pinRepair">Connect to a different computer</button></p>
+  <p class="app-ver"></p>
+</section>
+
+<main id="app" hidden>
+  <!-- Live card -->
+  <section class="live">
+    <div class="live-head"><span class="badge" id="modeBadge">LIVE</span><span id="liveTitle">Nothing live</span></div>
+    <div class="live-text" id="liveText"></div>
+    <div class="nav">
+      <button class="big" id="prev" aria-label="Prev slide">‹ Prev</button>
+      <button class="big primary" id="next" aria-label="Next slide">Next ›</button>
+    </div>
+    <div class="modes">
+      <button data-m="clear">Clear</button>
+      <button data-m="logo">Logo</button>
+      <button data-m="black">Black</button>
+      <button data-bg class="bgr" title="Another background, picked at random" hidden>Background</button>
+    </div>
+  </section>
+
+  <!-- Panels -->
+  <section class="panel" id="p-live"></section>
+  <section class="panel" id="p-schedule" hidden></section>
+  <section class="panel" id="p-songs" hidden>
+    <input type="search" id="songQ" placeholder="Search songs or lyrics…" autocomplete="off">
+    <div id="songList" class="list"></div>
+  </section>
+  <section class="panel" id="p-bible" hidden>
+    <!-- 1.0.0: pinned under the live card while the verses scroll; Auto show as on the computer -->
+    <div class="bible-bar pin" id="bibleBar">
+      <select id="bibleSel" aria-label="Translation"></select>
+      <input type="search" id="refQ" placeholder="John 3:16 or words" autocomplete="off" enterkeyhint="go">
+      <div class="bar-toggles">
+        <button class="auto-btn" id="refAuto" type="button" aria-pressed="false" aria-label="Auto show" title="Auto show: a reference you type goes live as soon as you press Go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="lbl">Auto show</span></button>
+        <button class="auto-btn" id="refComp" type="button" aria-pressed="false" aria-label="Compress" hidden title="Compress: a Bible passage goes on one slide instead of several"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Compress</span></button>
+      </div>
+    </div>
+    <div id="bibleBody"></div>
+  </section>
+  <section class="panel" id="p-item" hidden></section>
+</main>
+
+<!-- Tablets (17.5.1): the computer's layout and proportions — schedule, preview and live side by side, the drawer
+     (Songs, Scripture, Function) below, folded until a tab is tapped; its top edge is dragged to size it -->
+<div class="desk" id="desk" hidden>
+  <section class="dk-panel dk-sched">
+    <div class="dk-head"><h2>Schedule</h2></div>
+    <ol class="dk-slist" id="dkSched"></ol>
+  </section>
+
+  <section class="dk-panel dk-pv">
+    <div class="dk-head">
+      <h2 id="dkPvTitle">Preview</h2><span class="sub" id="dkPvSub"></span>
+      <div class="acts">
+        <button class="dbtn" id="dkPvAdd" hidden><svg class="ic"><use href="#i-plus"/></svg>Add to schedule</button>
+        <button class="dbtn primary" id="dkPvLive" hidden><svg class="ic"><use href="#i-play"/></svg>Go live</button>
+      </div>
+    </div>
+    <div class="dk-grid" id="dkGrid"></div>
+  </section>
+
+  <section class="dk-panel dk-live">
+    <div class="dk-head"><h2><span class="live-dot"></span>Live</h2><span class="sub" id="dkLiveSub">Nothing live</span></div>
+    <!-- the slide on the screen, on black (no background pictures are sent to the tablet) -->
+    <div class="dk-mon"><div id="dkMon"></div><span class="dk-ph" id="dkMonPh" hidden></span><span class="mode-badge" id="dkBadge" hidden></span></div>
+    <div class="dk-ctl">
+      <button class="dbig" id="dkPrev" aria-label="Previous slide">‹ Prev</button>
+      <button class="dbig primary" id="dkNext" aria-label="Next slide">Next ›</button>
+      <div class="dk-seg" id="dkSeg">
+        <button data-m="clear">Clear</button><button data-m="logo">Logo</button><button data-m="black">Black</button>
+        <button data-bg hidden title="Another background, picked at random"><svg class="ic"><use href="#i-shuffle"/></svg>Background</button>
+      </div>
+    </div>
+    <div class="dk-llist" id="dkLive"></div>
+    <div class="dk-upnext" id="dkUpNext"></div>
+  </section>
+
+  <div class="dk-split" id="dkSplit" title="Drag to make the drawer bigger or smaller"></div>
+
+  <section class="dk-panel dk-lib">
+    <div class="dk-tabs" id="dkTabs">
+      <button class="dk-tab" data-t="songs"><svg class="ic"><use href="#i-music"/></svg>Songs</button>
+      <button class="dk-tab" data-t="bible"><svg class="ic"><use href="#i-book"/></svg>Scripture</button>
+      <button class="dk-tab" data-t="fn" id="dkTabFn" hidden><svg class="ic"><use href="#i-timer"/></svg>Function <span class="count on-air" id="dkFnBadge" hidden></span></button>
+      <button class="dk-fold" id="dkFold">▴ Open</button>
+    </div>
+
+    <div class="dk-body" id="dk-songs" hidden>
+      <div class="dk-bar"><input type="search" id="dkSongQ" placeholder="Search title, artist or lyrics…" autocomplete="off"><span class="dk-hint" id="dkSongHint"></span></div>
+      <div class="dk-songs" id="dkSongs">
+        <div class="dk-srow head"><span>Title</span><span>Artist</span><span class="f">First line</span><span></span></div>
+        <div class="dk-srows" id="dkSongList"></div>
+      </div>
+    </div>
+
+    <div class="dk-body" id="dk-bible" hidden>
+      <div class="dk-bar">
+        <select id="dkBib1" title="Translation"></select>
+        <select id="dkBib2" title="Beside it: a second translation (one verse a slide), or the Tithes details" hidden></select>
+        <input type="search" id="dkRef" placeholder="John 3:16-18 or words" autocomplete="off" enterkeyhint="go">
+        <button class="dbtn" id="dkFind">Find</button>
+        <button class="dbtn auto-btn" id="dkAuto" type="button" aria-pressed="false" title="Auto show: when this is on, Find (or Enter) after a reference sends it live straight away"><span class="dot"></span><span>Auto show</span></button>
+        <button class="dbtn auto-btn" id="dkComp" type="button" aria-pressed="false" hidden title="Compress: a Bible passage goes on one slide instead of several"><span class="dot"></span><span>Compress</span></button>
+      </div>
+      <div class="dk-scrip" id="dkScrip">
+        <div class="dk-books" id="dkBooks"></div>
+        <div class="dk-chaps" id="dkChaps"></div>
+        <div class="dk-verses" id="dkVerses"></div>
+        <div class="dk-hist" id="dkHist"></div>
+      </div>
+    </div>
+
+    <!-- Function (17.5): the computer's message along the bottom of the slide, and its countdown timer -->
+    <div class="dk-body" id="dk-fn" hidden>
+      <div class="fn-grid">
+        <section class="fn-card">
+          <h4><svg class="ic"><use href="#i-msg"/></svg>Message on the Main Screen <span class="fn-state" id="fnMsgState"></span></h4>
+          <textarea id="fnMsg" rows="2" maxlength="200" placeholder="Shown along the bottom of the slide (Main Screen and TVs)"></textarea>
+          <div class="fn-row"><button class="dbtn primary" id="fnShow">Show message</button><button class="dbtn" id="fnHide">Hide</button></div>
+        </section>
+        <!-- 1.4.2: the Stage's own message, for the people on stage -->
+        <section class="fn-card" id="fnStageCard" hidden>
+          <h4><svg class="ic"><use href="#i-msg"/></svg>Message on the Stage <span class="fn-state" id="fnStageState"></span></h4>
+          <textarea id="fnStageMsg" rows="2" maxlength="200" placeholder="Only on the Stage, for the musicians"></textarea>
+          <div class="fn-row"><button class="dbtn primary" id="fnStageShow">Show on the Stage</button><button class="dbtn" id="fnStageHide">Hide</button></div>
+        </section>
+        <section class="fn-card">
+          <h4><svg class="ic"><use href="#i-timer"/></svg>Countdown timer <span class="fn-state" id="fnTimerState"></span></h4>
+          <div class="fn-top">
+            <div class="fn-clock idle" id="fnClock">0:00</div>
+            <div class="fn-presets" id="fnPresets">
+              <button data-min="1">1 min</button><button data-min="3">3</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15</button>
+              <button data-min="20">20</button><button data-min="30">30</button><button data-min="45">45</button><button data-min="60">60</button>
+            </div>
+          </div>
+          <div class="fn-row"><button class="dbtn" id="fnPause">Pause</button><button class="dbtn" id="fnReset">Reset</button><button class="dbtn" data-add="-60">−1 min</button><button class="dbtn" data-add="60">+1 min</button></div>
+          <p class="dk-hint">Shows on the computer’s Stage Screen. A preset starts at once.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="live" class="on">Live</button>
+  <button data-tab="schedule">Schedule</button>
+  <button data-tab="songs">Songs</button>
+  <button data-tab="bible">Bible</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/output.js"></script>
+<script src="js/remote.js"></script>
+</body>
+</html>

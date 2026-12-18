@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Camera — WorshipLink</title>
+<link rel="icon" href="icons/camera-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/camera-192.png" sizes="192x192">
+<!-- 1.4.0: installable as its own app (Create shortcut) -->
+<link rel="manifest" href="manifest-camera.json">
+<link rel="apple-touch-icon" href="icons/camera-apple-touch.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WL Camera">
+<meta name="application-name" content="WorshipLink Camera">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="js/version.js"></script>
+<script src="js/shortcut.js"></script>
+<link rel="stylesheet" href="css/camera.css">
+</head>
+<body>
+<header class="top"><span class="dot" id="dot"></span><b id="church">WorshipLink camera</b><span class="conn" id="conn"></span></header>
+
+<!-- No link yet: scan the QR code on the computer (Connect) -->
+<section id="startScreen" class="screen" hidden>
+  <h2>Connect a phone camera</h2>
+  <button class="big primary" id="lastBtn" hidden></button>
+  <p>On the control computer: <b>Connect</b>, then scan its QR code and choose a camera.</p>
+  <button class="big" id="scanBtn">Scan the QR code</button>
+  <div class="scan" id="scanBox" hidden><video id="scanVideo" playsinline muted></video><p>Point the camera at the QR code…</p><button class="big" id="scanStop">Cancel</button></div>
+  <p class="tip cam-tip" hidden></p>
+  <p class="or">or paste the link from the computer (Cameras → <b>Copy link</b>)</p>
+  <input id="linkInput" placeholder="https://…/camera.html#id=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="big" id="linkGo">Connect</button>
+  <p class="err" id="startErr"></p>
+  <div id="scStart" hidden></div>
+  <p class="app-ver"></p>
+</section>
+
+<!-- Choose a camera slot -->
+<section id="pickScreen" class="screen" hidden>
+  <h2>Choose a camera</h2>
+  <p class="sub">Which camera is this phone?</p>
+  <p class="note" id="pickNote" hidden></p>
+  <p class="lan-note" id="viaNote" hidden><b>📶 A Wi-Fi code, in this app:</b> connected through the internet — an app on the home screen can’t open the computer’s own page. <span>No internet? Scan the Wi-Fi code with the phone’s own Camera app instead.</span></p>
+  <p class="tip cam-tip" hidden></p>
+  <div id="slotList" class="slots"></div>
+  <button class="big primary" id="startBtn" disabled>Start</button>
+  <p class="err" id="pickErr"></p>
+  <div id="scPick" hidden></div>
+  <p class="hint">Hold the phone sideways, on a stand, plugged into a charger. Keep this page open while it sends.</p>
+  <button class="link-btn" id="otherBtn">Connect to a different computer</button>
+  <p class="app-ver"></p>
+</section>
+
+<!-- Sending -->
+<section id="liveScreen" hidden>
+  <video id="preview" playsinline muted autoplay></video>
+  <div class="bar"><span class="rec" id="liveTag">● LIVE</span><span id="liveInfo"></span></div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="ctl"><button id="flipBtn">⟲ Front / back</button><button id="micBtn" hidden>🎤 Microphone ▾</button><button class="stop" id="stopBtn">Stop</button></div>
+  <div class="mic-pick" id="micPick" hidden></div>
+  <div class="turn" id="turnHint"><b>↻ Turn the phone sideways</b><span>The stream is wide (16:9)</span></div>
+</section>
+
+<div class="toast" id="toast"></div>
+<script src="js/config.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/camera.js"></script>
+</body>
+</html>

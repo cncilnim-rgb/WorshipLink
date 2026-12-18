@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lower third — WorshipLink</title>
+<!-- The lyrics lower third on a see-through background, for OBS / vMix / Streamlabs as a "Browser" source (1920×1080).
+     It connects to the presenter over the same link as the phone remote (#id=…&pin=…, copied from Connect → Stream →
+     Lower third; before 1.5.0 from Stream → Lower third link) and follows the live slide; nothing has to be captured or keyed. ES2017, like output.js.
+     1.4.0: http://localhost:<port>/lowerthird — OBS on the computer running the WorshipLink desktop app: the page comes
+     from the app's own server (lan.js marks it with window.CM_LAN) and talks to it straight, no internet and no PIN
+     (only programs on that computer reach it there): set up once in OBS, it never changes. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #lt { position: fixed; left: 0; top: 0; width: 100%; height: 100%; }
+  #msg { position: fixed; left: 24px; top: 20px; max-width: 70%; font: 600 22px/1.35 system-ui, "Segoe UI", sans-serif; color: #fff;
+         background: rgba(0, 0, 0, .7); padding: 10px 16px; border-radius: 8px; }
+  #msg:empty { display: none; }
+</style>
+<script src="js/config.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/output.js"></script>
+<script src="js/stream.js"></script>
+</head>
+<body>
+<div id="lt"></div>
+<div id="msg">Connecting to WorshipLink…</div>
+<script>
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.hash.slice(1));
+  var hostId = params.get('id') || '', pin = params.get('pin') || '';
+  var LAN = window.CM_LAN;   // 1.4.0: served by the desktop app itself (OBS on that computer)
+  var msg = document.getElementById('msg');
+  var lt = new CMStream.LowerThird(document.getElementById('lt'), { animate: true });
+  lt.setBackground('transparent');
+  var peer = null, conn = null, timer = null, joined = false, denied = false, theme = {};
+  var pic = { key: '', data: '' }, partial = {};   // 17.5: the picture of a slide shown whole on the stream
+  var sigTimer = null, sigTries = 0, tries = 0, setupTimer = null, pingTimer = null, lastMsg = 0;
+  // Messages only while setting up: once it has worked, nothing but the lower third ever shows on the stream.
+  function say(t) { msg.textContent = joined ? '' : t; }
+  function retry(ms) { clearTimeout(timer); timer = setTimeout(connect, ms); }
+  function blank() { lt.render({ slide: null, mode: 'clear' }, theme, true); }
+  if (!LAN && (!hostId || !pin)) { say('This link is incomplete. Copy it again from Connect → Stream → Lower third in WorshipLink.'); return; }
+  // 1.4.0: the link to the desktop app on this computer (a WebSocket), shaped like the internet one
+  function lanConn() {
+    var h = {}, ws = null;
+    var c = { on: function (ev, fn) { (h[ev] = h[ev] || []).push(fn); },
+      send: function (t) { if (ws && ws.readyState === 1) ws.send(t); },
+      close: function () { try { if (ws) ws.close(); } catch (e) { /* ignore */ } } };
+    function emit(ev, a) { (h[ev] || []).forEach(function (fn) { fn(a); }); }
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + LAN.ws); }
+    catch (e) { setTimeout(function () { emit('error'); }, 0); return c; }
+    ws.onopen = function () { emit('open'); };
+    ws.onmessage = function (e) { emit('data', e.data); };
+    ws.onclose = function () { emit('close'); };
+    return c;
+  }
+
+  // 17.4.2: when the link to the remote service drops (it only introduces this page to the presenter), the direct link
+  // to the presenter carries on. Before, its reconnect replaced the working link, and each replaced link scheduled one
+  // more: the lower third blinked off every few seconds.
+  function connect() {
+    clearTimeout(timer);
+    if (conn) return;                     // a link is working, or being set up
+    if (LAN) { open(); return; }
+    var cfg = Object.assign({}, (window.CM_CONFIG && CM_CONFIG.peer) || {}, { debug: 0 });
+    if (!peer || peer.destroyed) {
+      var p = peer = new Peer(cfg);
+      p.on('open', function () { if (p !== peer) return; sigTries = 0; if (!conn) open(); });
+      p.on('error', function (err) {
+        if (p !== peer) return;
+        if (err.type === 'peer-unavailable') { say('Waiting for WorshipLink — open it on the computer this link was copied from.'); failed(); return; }
+        if (p.destroyed) { say('Cannot reach the internet — retrying…'); failed(); }
+        // anything else: only the link to the remote service dropped ('disconnected' reconnects it)
+      });
+      p.on('disconnected', function () {
+        if (p !== peer) return;
+        clearTimeout(sigTimer);
+        sigTimer = setTimeout(function () { if (p === peer && p.disconnected && !p.destroyed) { try { p.reconnect(); } catch (e) { /* ignore */ } } },
+          Math.min(15000, 1000 * Math.pow(2, sigTries++)));
+      });
+    } else if (peer.open) open();
+    else if (peer.disconnected) { try { peer.reconnect(); } catch (e) { /* ignore */ } }
+  }
+  function open() {
+    if (conn || (!LAN && (!peer || !peer.open))) return;
+    var c = conn = LAN ? lanConn() : peer.connect(hostId, { reliable: true, serialization: 'raw' });
+    if (!c) { conn = null; retry(3000); return; }
+    clearTimeout(setupTimer);
+    setupTimer = setTimeout(function () { if (c === conn && !joined) failed(); }, 12000);
+    c.on('open', function () { if (c === conn) c.send(JSON.stringify({ t: 'hello', id: hostId, pin: pin, role: 'lowerthird' })); });
+    c.on('data', function (raw) {
+      if (c !== conn) return;
+      var m;
+      try { m = JSON.parse(raw); } catch (e) { return; }
+      lastMsg = Date.now();
+      if (m.t === 'denied') { denied = true; joined = false; blank(); say('The PIN in this link has changed. Copy the link again from Connect → Stream → Lower third.'); return; }
+      if (m.t === 'welcome') { say(''); joined = true; tries = 0; clearTimeout(setupTimer); if (m.v >= 2) startPing(c); return; }
+      if (m.t === 'img') { partial = {}; partial[m.key] = { n: m.n, parts: [], got: 0 }; return; }
+      if (m.t === 'chunk') {
+        var pp = partial[m.key];
+        if (!pp || pp.parts[m.i] !== undefined) return;
+        pp.parts[m.i] = m.d; pp.got++;
+        if (pp.got === pp.n) { pic = { key: m.key, data: pp.parts.join('') }; partial = {}; }
+        return;
+      }
+      if (m.t === 'lt') {
+        theme = m.theme || theme;
+        var st = m.state || { slide: null, mode: 'clear' };
+        var cu = st.slide && st.slide.custom;
+        if (cu && typeof cu.image === 'string' && cu.image.charAt(0) === '@') {
+          st = Object.assign({}, st, { slide: Object.assign({}, st.slide, { custom: Object.assign({}, cu, { image: pic.key === cu.image.slice(1) ? pic.data : '' }) }) });
+        }
+        lt.render(st, theme, !!m.hidden);
+      }
+    });
+    c.on('close', function () { if (c !== conn) return; blank(); if (denied) return; say('WorshipLink closed — reconnecting…'); failed(); });   // never leave old words on the stream
+    c.on('error', function () { if (c !== conn) return; blank(); failed(); });
+  }
+  function failed() {
+    var c = conn; conn = null;
+    clearTimeout(setupTimer); clearInterval(pingTimer);
+    if (c) { try { c.close(); } catch (e) { /* ignore */ } }
+    if (denied) return;
+    retry(Math.min(8000, 1000 * Math.pow(2, tries++)));   // 1, 2, 4, 8 s
+  }
+  // Presenter 17.4.2 or later answers pings: nothing heard for 10 s = the presenter is gone, so clear the words now
+  // rather than when the browser notices (that can take half a minute).
+  function startPing(c) {
+    clearInterval(pingTimer); lastMsg = Date.now();
+    pingTimer = setInterval(function () {
+      if (c !== conn) { clearInterval(pingTimer); return; }
+      if (Date.now() - lastMsg > 10000) { blank(); failed(); return; }
+      try { c.send(JSON.stringify({ t: 'ping' })); } catch (e) { /* ignore */ }
+    }, 3000);
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera link — WorshipLink</title>
+<!-- 1.4.0: one WorshipLink camera, full size, for a Browser source in OBS, vMix, Streamlabs… (1920 × 1080), with the
+     lower third on top — the same as the stream window's, so none while Hide lower third is on (and none on Clear,
+     Black or Logo). Copied from Stream → Cameras… → Copy camera link:
+       …/camlink.html#id=cmc-…&pin=1234&cam=2   through the internet (OBS on any computer)
+       …#…&cam=stream   1.4.2: the stream window's picture (WorshipLink Connect → Stream → Window): it follows the camera
+         chosen for the stream window — or its green or black background
+       http://localhost:<port>/camlink#cam=2   OBS on the computer running the WorshipLink desktop app: it talks to the
+         app through the app's own server (lan.js marks this page with window.CM_LAN), no internet in the way, and needs
+         no PIN (only programs on that computer reach it there), so it is set up once and never changes.
+     Only the picture shows (it goes out on the stream). The camera's sound plays too when Sound is ticked for it (in OBS:
+     tick "Control audio via OBS"). The page reconnects by itself, and shows the camera again when a phone comes back. -->
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#lt{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#tap{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:#000c;color:#fff;font:14px system-ui,sans-serif;cursor:pointer}
+</style>
+<script src="js/config.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/output.js"></script>
+<script src="js/stream.js"></script>
+</head>
+<body>
+<video id="v" autoplay playsinline></video>
+<div id="lt"></div>
+<div id="tap" hidden>🔇 Click for sound</div>
+<script>
+(function () {
+  'use strict';
+  var p = new URLSearchParams(location.hash.slice(1)), hostId = p.get('id') || '', pin = p.get('pin') || '';
+  var cam = p.get('cam') === 'stream' ? 'stream' : (+p.get('cam') || 1);   // 1.4.2: 'stream' — the stream window's picture
+  var LAN = window.CM_LAN;   // served by the desktop app itself (OBS on that computer)
+  var v = document.getElementById('v'), tap = document.getElementById('tap');
+  var link = null, ready = false, denied = false, last = 0, tries = 0, timer = null, liveSince = 0, camName = cam === 'stream' ? 'Stream' : 'Camera ' + cam;
+  var pingAt = 0, rtt = -1;   // 1.4.2: how long a ping took (shown in Connect on the computer)
+  // 1.4.2: what this device is, for Connect's list (OBS's browser source says so in its agent)
+  var ua = navigator.userAgent;
+  var dev = /OBS\//.test(ua) ? 'OBS' : /iPad|Macintosh.*Mobile/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet')
+    : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+  var peer = null, call = null, pc = null, pcGen = 0;
+  // the lower third, as on the stream window
+  var lt = new CMStream.LowerThird(document.getElementById('lt'), { animate: true });
+  lt.setBackground('transparent');
+  var theme = {}, pic = { key: '', data: '' }, partial = {};
+  function blank() { lt.render({ slide: null, mode: 'clear' }, theme, true); }
+  function title(s) { document.title = camName + ' — ' + s; }
+  if (!LAN && (!/^\d{4}$/.test(pin) || !/^cmc-/.test(hostId) || typeof Peer === 'undefined')) { title(typeof Peer === 'undefined' ? 'no internet' : 'not a camera link'); return; }
+
+  function show(stream) {
+    if (v.srcObject === stream) return;
+    v.srcObject = stream; v.muted = false;
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); if (stream.getAudioTracks().length) tap.hidden = false; });
+  }
+  tap.onclick = function () { v.muted = false; v.play().catch(function () {}); tap.hidden = true; };
+  function send(o) { try { if (link) link.send(JSON.stringify(o)); } catch (e) { /* ignore */ } }
+
+  function onMessage(raw) {
+    var m; try { m = JSON.parse(raw); } catch (e) { return; }
+    last = Date.now();
+    if (denied) return;
+    if (m.t === 'denied') { denied = true; blank(); v.srcObject = null; title('this link is out of date (new PIN): copy the camera link again'); return; }
+    if (m.t === 'pong') { if (pingAt) rtt = Date.now() - pingAt; pingAt = 0; return; }   // 1.4.2
+    if (m.t === 'cam') {   // 1.4.2: a stream-window link: the stream's green or black background instead of a camera
+      var key = m.bg === 'green' ? '#00b140' : m.bg === 'black' ? '#000000' : '';
+      v.style.background = key || '#000'; if (key) { v.srcObject = null; }
+    }
+    if (m.t === 'cam') { ready = true; tries = 0; camName = m.name || camName; v.style.transform = m.mirror ? 'scaleX(-1)' : ''; title(m.live ? 'live' : 'waiting for the camera'); if (!m.live) v.srcObject = null; liveSince = m.live ? Date.now() : 0; return; }
+    if (m.t === 'img') { partial = {}; partial[m.key] = { n: m.n, parts: [], got: 0 }; return; }
+    if (m.t === 'chunk') {
+      var pp = partial[m.key];
+      if (!pp || pp.parts[m.i] !== undefined) return;
+      pp.parts[m.i] = m.d; pp.got++;
+      if (pp.got === pp.n) { pic = { key: m.key, data: pp.parts.join('') }; partial = {}; }
+      return;
+    }
+    if (m.t === 'lt') {
+      theme = m.theme || theme;
+      var st = m.state || { slide: null, mode: 'clear' }, cu = st.slide && st.slide.custom;
+      if (cu && typeof cu.image === 'string' && cu.image.charAt(0) === '@') {
+        st = Object.assign({}, st, { slide: Object.assign({}, st.slide, { custom: Object.assign({}, cu, { image: pic.key === cu.image.slice(1) ? pic.data : '' }) }) });
+      }
+      lt.render(st, theme, !!m.hidden);
+      return;
+    }
+    // OBS on this computer: the picture's own link, set up through the app
+    if (m.t === 'offer') { answer(m); return; }
+    if (m.t === 'ice' && pc && m.g === pcGen && m.c) { pc.addIceCandidate(m.c).catch(function () {}); }
+  }
+  function answer(m) {
+    if (pc) { try { pc.close(); } catch (e) { /* ignore */ } }
+    var g = pcGen = m.g, c = pc = new RTCPeerConnection({ iceServers: [] });
+    c.ontrack = function (e) { if (c === pc) show(e.streams[0] || new MediaStream([e.track])); };
+    c.onicecandidate = function (e) { if (e.candidate && c === pc) send({ t: 'ice', g: g, c: e.candidate.toJSON() }); };
+    c.setRemoteDescription({ type: 'offer', sdp: String(m.sdp) }).then(function () { return c.createAnswer(); })
+      .then(function (a) { return c.setLocalDescription(a); })
+      .then(function () { if (c === pc) send({ t: 'answer', g: g, sdp: c.localDescription.sdp }); })
+      .catch(function () {});
+  }
+  function down() {
+    if (denied) return;
+    ready = false; blank();   // never leave old words on the stream
+    var l = link; link = null;
+    if (l) { try { l.close(); } catch (e) { /* ignore */ } }
+    title('reconnecting…');
+    clearTimeout(timer);
+    timer = setTimeout(connect, Math.min(10000, 1000 * Math.pow(2, Math.min(tries++, 4))));
+  }
+  var hello = function () { send({ t: 'hello', role: 'view', id: hostId, pin: pin, cam: cam, dev: dev }); };
+  function connect() {
+    if (LAN) {   // straight to the desktop app on this computer
+      var ws;
+      try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + LAN.ws); } catch (e) { down(); return; }
+      var l = link = { send: function (t) { if (ws.readyState === 1) ws.send(t); }, close: function () { try { ws.close(); } catch (e) { /* ignore */ } } };
+      ws.onopen = function () { if (l === link) hello(); };
+      ws.onmessage = function (e) { if (l === link) onMessage(e.data); };
+      ws.onclose = function () { if (l === link) down(); };
+      setTimeout(function () { if (l === link && !ready) down(); }, 12000);
+      return;
+    }
+    if (!peer || peer.destroyed) {
+      var conf = window.CM_CONFIG && CM_CONFIG.peer ? Object.assign({}, CM_CONFIG.peer, { debug: 0 }) : { debug: 0 };
+      peer = new Peer(conf);
+      peer.on('call', function (c) {
+        if (call && call !== c) try { call.close(); } catch (e) { /* ignore */ }
+        call = c; c.answer();
+        c.on('stream', function (s) { if (call === c) show(s); });
+        c.on('close', function () { if (call === c) { call = null; v.srcObject = null; } });
+      });
+      // only the link to the connection service dropped: the picture keeps coming straight from the computer
+      peer.on('error', function () { if (peer.destroyed || !ready) down(); });
+      peer.on('disconnected', function () { setTimeout(function () { try { if (peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) { /* ignore */ } }, 1500); });
+    }
+    var go = function () {
+      var c = peer.connect(hostId, { reliable: true });
+      var l = link = { send: function (t) { c.send(t); }, close: function () { c.close(); } };
+      c.on('open', function () { if (l === link) hello(); });
+      c.on('data', function (raw) { if (l === link) onMessage(raw); });
+      c.on('close', function () { if (l === link) down(); });
+      c.on('error', function () { if (l === link) down(); });
+      setTimeout(function () { if (l === link && !ready) down(); }, 12000);
+    };
+    if (peer.open && !peer.disconnected) go(); else peer.once('open', go);
+  }
+  // every 3 s: the link is checked (nothing heard for 10 s = gone), and a camera said to be live with no picture yet is asked for again
+  setInterval(function () {
+    if (!ready || !link) return;
+    if (Date.now() - last > 10000) { down(); return; }
+    send(rtt >= 0 ? { t: 'ping', rtt: rtt } : { t: 'ping' }); pingAt = Date.now();
+    if (liveSince && !(v.srcObject && v.videoWidth) && Date.now() - liveSince > 10000) { liveSince = Date.now(); send({ t: 'again' }); }
+  }, 3000);
+  title('connecting…');
+  connect();
+})();
+</script>
+</body>
+</html>

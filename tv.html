@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="WL TV">
+<meta name="application-name" content="WorshipLink TV">
+<link rel="apple-touch-icon" href="icons/tv-apple-touch.png">
+<link rel="icon" href="icons/tv-favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/tv-192.png" sizes="192x192">
+<!-- 1.0.0: installable as its own app, WorshipLink TV (Chrome / Android TV: Install; iPad: Add to Home Screen) -->
+<link rel="manifest" href="manifest-tv.json">
+<title>WorshipLink — TV</title>
+<style>
+  /* Plain CSS and ES2017 JavaScript only: smart TV browsers are often a few years behind. */
+  [hidden] { display: none !important; }
+  /* 1.4.2: no text size changes of the phone's own (Safari on an iPhone in landscape): the slide is drawn as it is */
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; -webkit-text-size-adjust: none; text-size-adjust: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  /* width and height auto: the slide's own style (.cm-wrap) asks for 100%, which would push the Stage view's slide 13vh
+     below the screen (its bottom cut off, the words lower than the middle); the Stage window does the same (stage.js) */
+  #out { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; }
+  /* 1.4.2: the Stage code — what the Stage window shows: the time, the mode and the countdown timer above the words */
+  #sbar { display: none; position: fixed; left: 0; top: 0; right: 0; height: 13vh; align-items: center; padding: 0 3vw; box-sizing: border-box;
+    border-bottom: .3vh solid #262626; background: #000; z-index: 2; }
+  body.stage #sbar { display: flex; }
+  body.stage #out { top: 13vh; }
+  #sclock { font-size: 6.4vh; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1; }
+  #sclock small { font-size: 4vh; font-weight: 500; color: #a8a8a8; margin-right: 1.6vw; }
+  #smode { flex: 1; text-align: center; }
+  #smode span { display: inline-block; font-size: 3.4vh; font-weight: 800; letter-spacing: .12em; padding: .6vh 1.6vw; border-radius: 1vh; background: #2b2b2b; color: #ddd; }
+  #smode span.black { background: #fff; color: #000; }
+  #stimer { font-size: 8.6vh; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1; min-width: 1ch; text-align: right; }
+  #stimer.warn { color: #f5b942; }
+  #stimer.over { color: #ff4d4f; }
+  #stimer.paused { opacity: .5; }
+  #stimer small { font-size: 3vh; font-weight: 700; letter-spacing: .1em; margin-right: 1vw; vertical-align: middle; color: #a8a8a8; }
+  #pair { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; overflow-y: auto; background: #0b1220; box-sizing: border-box;
+    padding: 28px 22px; text-align: center; -webkit-overflow-scrolling: touch; }
+  #pair.off { display: none; }
+  .box { max-width: 560px; margin: 0 auto; }
+  .top { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto 20px; padding: 0 0 12px; border-bottom: 1px solid #2c3445; text-align: left; }
+  .top b { flex: 1; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top span.conn { color: #8fa1bd; font-size: 13px; white-space: nowrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #e5534b; flex: none; }
+  .dot.wait { background: #e3b341; }
+  .dot.ok { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+  h1 { font-size: 24px; margin: 0 0 16px; }
+  p { color: #c9d3e3; line-height: 1.45; font-size: 16px; margin: 0 0 14px; }
+  p b, li b { color: #fff; }
+  button, input { font: inherit; }
+  .big { display: block; width: 100%; box-sizing: border-box; padding: 14px 16px; margin: 0 0 12px; border-radius: 12px; border: 1px solid #2c3445;
+    background: #172033; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .big.primary { background: #e3b341; border-color: #e3b341; color: #111; }
+  .big:focus { outline: 4px solid #fff; outline-offset: 3px; }
+  .scan { position: relative; margin: 0 0 12px; border-radius: 14px; overflow: hidden; background: #000; }
+  .scan video { display: block; width: 100%; max-height: 52vh; object-fit: cover; }
+  .scan .frame { position: absolute; top: 14%; left: 14%; right: 14%; bottom: 14%; border: 3px solid #e3b341; border-radius: 14px; pointer-events: none; }
+  .scan p { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; font-size: 14px; color: #fff; text-shadow: 0 1px 3px #000; }
+  .or { color: #8fa1bd; font-size: 14px; margin: 6px 0 8px; }
+  #addr { display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; margin: 0 0 10px; border-radius: 12px; border: 1px solid #2c3445;
+    background: #0e1626; color: #fff; font-size: 16px; }
+  #status { color: #f0b968; min-height: 1.4em; }
+  #status.ok { color: #8fa1bd; }
+  .ver { color: #5d6b84; font-size: 12px; margin-top: 18px; }
+  #corner { position: fixed; right: 1.6vw; bottom: 1.6vh; font-size: 14px; color: rgba(255, 255, 255, .6);
+    background: rgba(0, 0, 0, .6); padding: 6px 12px; border-radius: 8px; display: none; }
+  body.live { cursor: none; }
+  /* a TV, or a big screen across the room */
+  @media (min-width: 900px) and (min-height: 500px) {
+    #pair { padding: 5vh 6vw; }
+    .box, .top { max-width: 72vw; }
+    .top b { font-size: 3vh; }
+    .top span.conn { font-size: 2.4vh; }
+    .dot { width: 1.6vh; height: 1.6vh; }
+    h1 { font-size: 5vh; }
+    p { font-size: 3vh; }
+    .big { font-size: 3vh; padding: 1.8vh 2vw; }
+    #addr { font-size: 3vh; }
+    #corner { font-size: 2vh; }
+  }
+</style>
+</head>
+<body>
+<div id="sbar"><div id="sclock"></div><div id="smode"></div><div id="stimer"></div></div>
+<div id="out"></div>
+<div id="pair">
+<header class="top"><span class="dot" id="dot"></span><b id="brand">WorshipLink TV</b><span class="conn" id="conn">Not connected</span></header>
+<div class="box">
+  <h1 id="title">Show the slides on this screen</h1>
+  <button type="button" class="big primary" id="lastBtn" hidden></button>
+  <p id="how"></p>
+  <div class="scan" id="scanBox" hidden><video id="scanVideo" playsinline muted></video><div class="frame"></div><p>Point the camera at the QR code on the computer…</p></div>
+  <button type="button" class="big" id="scanBtn" hidden>Scan the QR code</button>
+  <p class="or" id="orLine">or type the address the computer shows</p>
+  <input id="addr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://192.168.1.20:8765/tv">
+  <button type="button" class="big" id="go">Connect</button>
+  <p id="status"></p>
+  <button type="button" class="big" id="fs">Full screen</button>
+  <div class="ver" id="ver"></div>
+</div></div>
+<div id="corner"></div>
+<script src="js/version.js"></script>
+<script src="js/config.js"></script>
+<script src="js/output.js"></script>
+<script src="vendor/peerjs.tv.min.js"></script>
+<script>
+/* 1.4.2: the TV page — a screen showing the output of a computer (or phone, or tablet) running WorshipLink.
+   No 6-digit code any more: the computer shows a QR code (Connect; the TV window before 1.4.2), and
+   - a phone or tablet scans it (then mirrors itself to the TV), or
+   - a smart TV's browser opens the computer's short address on the church Wi-Fi (http://<computer>:<port>/tv, desktop
+     app): that page comes from the computer itself and talks to it straight (a WebSocket), with no internet and no code.
+   On the website the page connects through the internet (PeerJS, with the computer's id and PIN from the code), and
+   the slides then come straight over the Wi-Fi when the two can reach each other.
+   Opened without a code (the home-screen app), it starts on the QR scanner, with Reconnect for the last computer. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LAN = window.CM_LAN && window.CM_LAN.ws ? window.CM_LAN : null;   // served by the desktop app over the Wi-Fi
+  var display = new CMOutput.Display($('out'), { animate: true });
+  var onMessage = CMOutput.Receiver(display);
+  var mm = function (q) { try { return window.matchMedia(q).matches; } catch (e) { return false; } };
+  // opened from the home screen (an app of its own): the code isn't put in the address there
+  var standalone = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || navigator.standalone === true;
+  var ua = navigator.userAgent || '';
+  var isTV = /SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|Android TV|AFT[A-Z]|CrKey|GoogleTV|VIDAA|Roku/i.test(ua);
+  var dev = isTV ? 'Smart TV' : /iPad/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone'
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet') : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac'
+      : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : 'Screen';
+
+  var link = null;              // { id, pin, view }: the computer
+  // 1.4.2: which code this screen came from — Projector (what the projector shows) or Stage (what the Stage window shows)
+  var view = /\/stage(\.html)?\/?$/.test(location.pathname) || /(^#|&)view=stage(&|$)/.test(location.hash) ? 'stage' : 'projector';
+  var stTimer = { run: false, end: 0, left: 0, dur: 0 }, ticker = 0;   // the countdown timer (Stage view)
+  var peer = null, conn = null, ready = false, shown = false, denied = '', tries = 0, everConnected = false;
+  var timer = null, setupTimer = null, pingTimer = null, sigTimer = null, sigTries = 0, lastMsg = 0, wakeLock = null;
+  var scanStream = null, scanLoop = null, missed = 0, joins = 0;
+
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+    return null;
+  }
+  function say(t, ok) { $('status').textContent = t || ''; $('status').className = ok ? 'ok' : ''; }
+  function brand(name) { $('brand').textContent = name || 'WorshipLink TV'; }
+  function linkState(t, cls) { $('conn').textContent = t; $('dot').className = 'dot' + (cls ? ' ' + cls : ''); }
+  function lastLink() { try { var l = JSON.parse(store('cm-tv-link') || 'null'); return l && /^cmp-/.test(l.id) && /^\d{4}$/.test(l.pin) ? l : null; } catch (e) { return null; } }
+  // the start screen: shown until the first slide arrives, and again if the computer says no
+  function showPair(on) {
+    $('pair').className = on ? '' : 'off';
+    document.body.classList.toggle('live', !on);
+    if (!on) { stopScan(); keepAwake(); }
+  }
+  /* ---------- the stage view (1.4.2) ---------- */
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  function fmt(ms) {   // 5:00 → 0:01 while counting down; after that the extra time, −0:12 (as the Stage window)
+    var over = ms < 0, sec = over ? Math.floor(-ms / 1000) : Math.ceil(ms / 1000);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+    return (over ? '−' : '') + (h ? h + ':' + pad(m) : m) + ':' + pad(x);
+  }
+  var DATE_FMT = null, TIME_FMT = null;
+  try { DATE_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); TIME_FMT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }); } catch (e) { /* old TV */ }
+  function tick() {
+    if (view !== 'stage') return;
+    var now = new Date();
+    var c = '<small>' + (DATE_FMT ? DATE_FMT.format(now) : now.toDateString()) + '</small>' + (TIME_FMT ? TIME_FMT.format(now) : pad(now.getHours()) + ':' + pad(now.getMinutes()));
+    var ck = $('sclock'); if (ck._c !== c) { ck.innerHTML = c; ck._c = c; }
+    var t = stTimer, text = '', cls = '';
+    if (t.run || t.left || t.dur) {
+      var r = t.run ? t.end - Date.now() : t.left;
+      text = (t.run ? '' : '<small>PAUSED</small>') + fmt(r);
+      cls = (r < 0 ? 'over' : r <= 60000 ? 'warn' : '') + (t.run ? '' : ' paused');
+    }
+    var tm = $('stimer'); if (tm._t !== text) { tm.innerHTML = text; tm._t = text; }
+    cls = cls.trim(); if (tm.className !== cls) tm.className = cls;
+  }
+  function stageMode(m) {   // BLACK, CLEAR or LOGO in the bar, as the Stage window says it
+    var label = { black: 'BLACK', clear: 'CLEAR', logo: 'LOGO' }[m] || '';
+    var html = label ? '<span class="' + m + '">' + label + '</span>' : '';
+    var el = $('smode'); if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  }
+  function setView(v) {
+    view = v === 'stage' ? 'stage' : 'projector';
+    document.body.classList.toggle('stage', view === 'stage');
+    clearInterval(ticker); ticker = 0;
+    if (view === 'stage') { ticker = setInterval(tick, 250); tick(); }
+    try { display.scale(); } catch (e) { /* ignore */ }
+    document.title = view === 'stage' ? 'WorshipLink — Stage' : 'WorshipLink — TV';
+    $('title').textContent = view === 'stage' ? 'Show the stage screen here' : 'Show the slides on this screen';
+  }
+  function corner(t) { var c = $('corner'); c.textContent = t || ''; c.style.display = t && shown ? 'block' : 'none'; }
+
+  /* ---------- the start screen ---------- */
+  var canScan = function () { return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !isTV && !LAN; };
+  function setupStart() {
+    var last = lastLink(), church = store('cm-tv-church') || '';
+    if (church) brand(church);
+    $('lastBtn').hidden = !(last && !LAN);
+    if (last) $('lastBtn').textContent = 'Reconnect to ' + (church || 'the last computer') + (last.view === 'stage' ? ' · Stage' : '');
+    $('how').innerHTML = LAN ? 'Connecting to the computer over the Wi-Fi…'
+      : canScan() ? 'On the computer: <b>TV</b>, then scan a code it shows — <b>Projector</b> for a TV the church watches (then turn this phone sideways and mirror it to the TV), or <b>Stage</b> for the musicians.'
+        : 'On the computer: click <b>Connect</b>. Then open the address it shows under <b>Main Screen</b> or <b>Stage</b> (Wi-Fi) in this TV’s browser — or scan its code with a phone, choose Main Screen or Stage, and mirror the phone to this TV.';
+    $('scanBtn').hidden = !canScan();
+    ['orLine', 'addr', 'go'].forEach(function (id) { $(id).hidden = !!LAN; });
+    $('fs').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    $('ver').textContent = 'WorshipLink ' + (window.CM_VERSION || '');
+  }
+
+  /* ---------- the computer's code ---------- */
+  function parseLink(text) {
+    var u, t = String(text || '').trim();
+    // typed: "192.168.1.20:8765/tv" (no http://), or the computer's address alone
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t) && /^[\w.-]+\.[\w.-]+(:\d+)?(\/|$)/.test(t)) t = 'http://' + t;
+    try { u = new URL(t, location.href); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    if ((u.pathname === '/' || u.pathname === '') && !u.hash && u.origin !== location.origin) u.pathname = '/tv';
+    // 1.4.2: WorshipLink Connect's code (one code for everything): this screen stays what it is (Main Screen or Stage)
+    if (/\/connect(\.html)?\/?$/.test(u.pathname)) {
+      var cq = new URLSearchParams(u.hash.slice(1)), cid = cq.get('id') || '', cpn = cq.get('pin') || '';
+      if (!/^cmp-[a-z0-9]{6,}$/.test(cid) || !/^\d{4}$/.test(cpn)) return null;
+      var stg = view === 'stage', cport = /^\d{2,5}$/.test(cq.get('p') || '') ? cq.get('p') : '';
+      if (cport) return { id: '', pin: '', url: 'http://' + u.hostname + ':' + cport + (stg ? '/stage' : '/main') + '#id=' + cid + '&pin=' + cpn, wifi: true, view: stg ? 'stage' : 'projector' };
+      if (u.origin === location.origin) return { id: cid, pin: cpn, url: '', wifi: false, view: stg ? 'stage' : 'projector' };
+      return { id: '', pin: '', url: u.origin + u.pathname.replace(/connect(\.html)?\/?$/, 'tv.html') + '#id=' + cid + '&pin=' + cpn + (stg ? '&view=stage' : ''), wifi: false, view: stg ? 'stage' : 'projector' };
+    }
+    if (/\/(remote|camera|camlink|lowerthird)(\.html)?\/?$/.test(u.pathname)) return { other: true };
+    if (/\/main\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/main\/?$/, 'tv');   // 1.4.2: the Main Screen's short address
+    if (!/\/(tv|stage)(\.html)?\/?$/.test(u.pathname)) return null;
+    var p = new URLSearchParams(u.hash.slice(1) || u.search.slice(1));
+    var id = p.get('id') || '', pin = p.get('pin') || '', ok = /^cmp-[a-z0-9]{6,}$/.test(id) && /^\d{4}$/.test(pin);
+    var away = u.origin !== location.origin;
+    var v = /\/stage(\.html)?\/?$/.test(u.pathname) || p.get('view') === 'stage' ? 'stage' : 'projector';
+    return { id: ok ? id : '', pin: ok ? pin : '', url: away ? u.href : '', wifi: away && u.protocol === 'http:', view: v };
+  }
+  function useLink(l) {
+    stopScan();
+    if (!l) { say('That is not a WorshipLink code. On the computer: click Connect, then scan the code it shows.'); return; }
+    if (l.other) { say('That code is for the phone remote or a camera. On the computer: click Connect, then scan the code it shows.'); return; }
+    if (l.url) {
+      // the computer's own page on the Wi-Fi (no internet needed; in the home-screen app too, where it opens inside the
+      // app), or another WorshipLink website's TV page
+      say(l.wifi ? 'Opening the computer’s TV page… Not opening? This device must be on the same Wi-Fi as the computer (not a guest Wi-Fi).' : 'Opening…', true);
+      location.href = l.url;
+      return;
+    }
+    if (!l.id) { say('That link has no code. Scan the QR code again, or copy the link again (Connect → Copy link).'); return; }
+    setLink({ id: l.id, pin: l.pin, view: l.view });
+  }
+  function setLink(l) {
+    link = l; denied = ''; tries = 0; ready = false;
+    setView(l.view);
+    store('cm-tv-link', JSON.stringify(l));
+    // in the browser the code goes into the address (a reload connects again); not in the home-screen app
+    if (!standalone) { try { history.replaceState(null, '', location.pathname + '#id=' + l.id + '&pin=' + l.pin + (view === 'stage' ? '&view=stage' : '')); } catch (e) { /* ignore */ } }
+    closeLink(); say('Connecting…', true); linkState('Connecting…', 'wait'); connect();
+  }
+
+  /* ---------- the QR scanner (a phone or tablet) ---------- */
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'vendor/jsqr.js'; s.onload = res; s.onerror = function () { rej(new Error('The QR reader did not load — check the internet')); }; document.head.appendChild(s); });
+  }
+  function startScan(keepMsg) {
+    if (!canScan() || scanStream) return;
+    if (keepMsg !== true) say('');
+    loadJsQR().then(function () {
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    }).then(function (st) {
+      scanStream = st;
+      var v = $('scanVideo'); v.srcObject = st; v.play().catch(function () {});
+      $('scanBox').hidden = false; $('scanBtn').hidden = true;
+      var cv = document.createElement('canvas'), g = cv.getContext('2d');
+      var tick = function () {
+        if (!scanStream) return;
+        if (v.videoWidth) {
+          var w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+          cv.width = w; cv.height = h; g.drawImage(v, 0, 0, w, h);
+          var r = window.jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (r && r.data) { useLink(parseLink(r.data)); return; }
+        }
+        scanLoop = setTimeout(tick, 150);
+      };
+      tick();
+    }).catch(function (e) {
+      stopScan();
+      say(e && e.name === 'NotAllowedError' ? 'The camera was not allowed: allow it for this page, or type the address the computer shows.' : (e && e.message) || 'The camera could not start.');
+    });
+  }
+  function stopScan() {
+    clearTimeout(scanLoop);
+    if (scanStream) { scanStream.getTracks().forEach(function (t) { t.stop(); }); scanStream = null; }
+    $('scanBox').hidden = true; $('scanBtn').hidden = !canScan();
+  }
+
+  /* ---------- the link to the computer ---------- */
+  // over the Wi-Fi (the page came from the computer): a WebSocket, shaped like the internet link
+  function lanConn() {
+    var h = {}, ws = null;
+    var c = { on: function (ev, fn) { (h[ev] = h[ev] || []).push(fn); },
+      send: function (t) { if (ws && ws.readyState === 1) ws.send(t); },
+      close: function () { try { if (ws) ws.close(); } catch (e) { /* ignore */ } } };
+    function emit(ev, a) { (h[ev] || []).forEach(function (fn) { fn(a); }); }
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + LAN.ws); }
+    catch (e) { setTimeout(function () { emit('error'); }, 0); return c; }
+    ws.onopen = function () { emit('open'); };
+    ws.onmessage = function (e) { emit('data', e.data); };
+    ws.onclose = function () { emit('close'); };
+    ws.onerror = function () { /* 'close' follows */ };
+    return c;
+  }
+  function retry(ms) { clearTimeout(timer); timer = setTimeout(connect, ms); }
+  function connect() {
+    clearTimeout(timer);
+    if (conn) return;                       // a link is working, or being set up
+    if (LAN) { open(); return; }
+    if (!link) return;
+    if (typeof Peer === 'undefined' || !window.RTCPeerConnection) { say('This browser can’t connect through the internet. On the church Wi-Fi, open the address the computer shows (Connect, Wi-Fi) instead.'); return; }
+    if (!peer || peer.destroyed) {
+      var cfg = Object.assign({}, (window.CM_CONFIG && window.CM_CONFIG.peer) || {}, { debug: 0 });
+      var p = peer = new Peer(cfg);
+      p.on('open', function () { if (p !== peer) return; sigTries = 0; if (!conn) open(); });
+      p.on('error', function (err) {
+        if (p !== peer) return;
+        if (err.type === 'peer-unavailable') {
+          missed++;
+          failed(0, 'Waiting for WorshipLink on the computer (open, with the TV turned on)…' + (missed > 4 ? ' If it made a new link and PIN, scan its new code.' : ''));
+          return;
+        }
+        // PeerJS reports an error before it gives up: whether it did is looked at a moment later
+        setTimeout(function () { if (p === peer && p.destroyed) failed(0, 'No internet connection — retrying…'); }, 0);
+      });
+      p.on('disconnected', function () {   // only the link to the connection service: the link to the computer carries on
+        if (p !== peer) return;
+        clearTimeout(sigTimer);
+        sigTimer = setTimeout(function () { if (p === peer && p.disconnected && !p.destroyed) { try { p.reconnect(); } catch (e) { /* ignore */ } } },
+          Math.min(15000, 1000 * Math.pow(2, sigTries++)));
+      });
+    } else if (peer.open) open();
+    else if (peer.disconnected) { try { peer.reconnect(); } catch (e) { /* ignore */ } }
+  }
+  function open() {
+    if (conn || (!LAN && (!peer || !peer.open))) return;
+    var c = conn = LAN ? lanConn() : peer.connect(link.id, { reliable: true, serialization: 'raw' });
+    if (!c) { conn = null; retry(3000); return; }
+    clearTimeout(setupTimer);
+    setupTimer = setTimeout(function () { if (c === conn && !ready) failed(); }, 12000);
+    c.on('open', function () {
+      if (c !== conn) return;
+      c.send(JSON.stringify({ t: 'hello', role: 'tv', view: view, id: link ? link.id : '', pin: link ? link.pin : '', dev: dev, v: 2 }));
+    });
+    c.on('data', function (raw) {
+      if (c !== conn) return;
+      lastMsg = Date.now();
+      var m;
+      try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+      if (!m) return;
+      if (m.t === 'welcome') {
+        ready = true; everConnected = true; tries = 0; missed = 0; denied = ''; joins++; clearTimeout(setupTimer);
+        if (m.church) { store('cm-tv-church', m.church); brand(m.church); }
+        say('Connected — waiting for the slides…', true); linkState('Connected', 'ok'); corner(''); startPing(c);
+        return;
+      }
+      if (m.t === 'denied') {
+        ready = false; denied = m.why === 'off' ? 'off' : 'pin';
+        shown = false; showPair(true); setupStart(); linkState(denied === 'off' ? 'TV turned off' : 'Not connected');
+        if (denied === 'off') { say('Connect is turned off on the computer: there, click Connect. This screen connects by itself then.'); failed(5000); }
+        else { say('This code is out of date (the computer made a new link and PIN). Scan the new one: Connect on the computer.'); store('cm-tv-link', null); $('lastBtn').hidden = true; closeLink(); if (canScan()) startScan(true); }
+        return;
+      }
+      if (m.t === 'pong') { if (pingAt) rtt = Date.now() - pingAt; pingAt = 0; return; }   // 1.4.2: how long it took
+      if (m.t === 'timer') { stTimer = { run: !!m.run, end: Date.now() + (+m.left || 0), left: +m.left || 0, dur: +m.dur || 0 }; tick(); return; }   // 1.4.2: the Stage view's timer
+      if (m.t === 'state' && m.state) stageMode(m.state.mode || 'live');
+      onMessage(m);
+      if (m.t === 'state' && !shown) { shown = true; showPair(false); }
+    });
+    c.on('close', function () { if (c === conn) failed(); });
+    c.on('error', function () { if (c === conn) failed(); });
+  }
+  function closeLink() {
+    var c = conn; conn = null; ready = false;
+    clearTimeout(setupTimer); clearInterval(pingTimer);
+    if (c) { try { c.close(); } catch (e) { /* ignore */ } }
+  }
+  function failed(ms, msg) {
+    closeLink();
+    if (denied === 'pin') return;
+    if (shown) corner('Reconnecting…');
+    else if (msg) say(msg);
+    else if (!denied) say(everConnected ? 'Reconnecting…' : LAN ? 'Connecting to the computer…' : 'Connecting…', true);
+    if (denied !== 'off') linkState(everConnected ? 'Reconnecting…' : 'Connecting…', 'wait');
+    retry(ms || Math.min(8000, 1000 * Math.pow(2, tries++)));   // 1, 2, 4, 8 s
+  }
+  // the computer answers pings: nothing heard for 12 s = the link is gone (the last slide stays up meanwhile)
+  // 1.4.2: each ping says how long the last one took (rtt, ms): WorshipLink Connect shows it on the computer
+  var pingAt = 0, rtt = -1;
+  function startPing(c) {
+    clearInterval(pingTimer); lastMsg = Date.now();
+    function beat() {
+      if (c !== conn) { clearInterval(pingTimer); return; }
+      if (Date.now() - lastMsg > 12000) { failed(); return; }
+      try { c.send(JSON.stringify(rtt >= 0 ? { t: 'ping', rtt: rtt } : { t: 'ping' })); pingAt = Date.now(); } catch (e) { /* ignore */ }
+    }
+    pingTimer = setInterval(beat, 4000);
+    setTimeout(beat, 300);   // 1.4.2: a first ping straight away, so Connect shows the delay within a few seconds
+  }
+
+  /* ---------- the screen ---------- */
+  function keepAwake() {   // a phone or tablet showing the slides (mirrored to the TV) must not go to sleep
+    try {
+      if (!wakeLock && navigator.wakeLock && document.visibilityState === 'visible') {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; l.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {});
+      }
+    } catch (e) { /* not allowed here */ }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (shown) keepAwake();
+    if ((LAN || link) && !conn && denied !== 'pin') { tries = 0; connect(); }   // back from the background: connect again at once
+  });
+  // full screen needs a button press: the Full screen button, OK on a TV's remote, or a tap on the slides
+  var isFull = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  function fullscreen() {
+    var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (isFull() || !f) return;
+    try { var r = f.call(el); if (r && r.catch) r.catch(function () {}); } catch (e) { /* ignore */ }
+  }
+  $('fs').onclick = fullscreen;
+  $('out').addEventListener('click', fullscreen);
+  document.addEventListener('keydown', function (e) { if (shown && (e.key === 'Enter' || e.keyCode === 13)) fullscreen(); });
+  $('scanBtn').onclick = function () { startScan(); };
+  $('lastBtn').onclick = function () { var l = lastLink(); if (l) setLink(l); };
+  $('go').onclick = function () { useLink(parseLink($('addr').value)); };
+  $('addr').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); useLink(parseLink($('addr').value)); } });
+
+  setView(view);
+  setupStart();
+  if (LAN || isTV) { try { $('fs').focus(); } catch (e) { /* ignore */ } }   // a TV's remote: OK = Full screen
+  var fromHash = location.hash.length > 1 ? parseLink(location.href) : null;
+  if (LAN) {
+    // from the computer itself: no code needed (one in the address is passed on, for older computers' sake)
+    if (fromHash && fromHash.id) link = { id: fromHash.id, pin: fromHash.pin, view: view };
+    say('Connecting to the computer…', true); linkState('Connecting…', 'wait');
+    connect();
+  } else if (fromHash && fromHash.id) {
+    link = { id: fromHash.id, pin: fromHash.pin, view: fromHash.view }; setView(fromHash.view); store('cm-tv-link', JSON.stringify(link));
+    say('Connecting…', true); linkState('Connecting…', 'wait'); connect();
+  } else if (canScan()) startScan();   // no code: the scanner, with Reconnect for the last computer
+  window.CMTV = { get state() { return { ready: ready, shown: shown, lan: !!LAN, link: link, denied: denied, joins: joins, view: view }; }, receive: onMessage };   // used by tests
+  // 1.0.0: installable as WorshipLink TV (manifest-tv.json): a small offline worker for this page only
+  if (!LAN && 'serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('tv-sw.js', { scope: './tv' }).catch(function () {}); } catch (e) { /* old TV browser */ } }
+})();
+</script>
+</body>
+</html>

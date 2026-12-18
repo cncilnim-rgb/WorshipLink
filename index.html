@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorshipLink</title>
+<script src="js/version.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/app.css">
+<script>/* The install manifest only works from a web address; skip it for files to avoid console errors. */
+if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" href="manifest.json">');</script>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d0f12">
+<meta name="application-name" content="WorshipLink Web">
+<meta name="apple-mobile-web-app-title" content="WL Web">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 512 512"><g fill="currentColor"><path d="M245.1,234.6 L343.2,170.6 L326.8,145.4 L228.7,209.5 Z"/><path d="M228.7,302.5 L326.8,366.6 L343.2,341.4 L245.1,277.4 Z"/><circle cx="335" cy="158" r="52"/><circle cx="335" cy="354" r="52"/><path fill-rule="evenodd" d="M121,256 a64,64 0 1,0 128,0 a64,64 0 1,0 -128,0 Z M174,212 L196,212 L196,232 L217,232 L217,254 L196,254 L196,296 L174,296 L174,254 L153,254 L153,232 L174,232 Z"/></g></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M10 2h4v6h6v4h-6v10h-4V12H4V8h6z" fill="currentColor"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <!-- 1.4.2: Share screen — a screen with an arrow out of its corner (TV and Output window keep the plain screen) -->
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M21 12v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 21h8M12 17v4M17 3h4v4M21 3l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 3L5 13.5h6.5L10.5 21 19 10.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compress" viewBox="0 0 24 24"><path d="M12 3v6M9 6.5l3 2.5 3-2.5M12 21v-6M9 17.5l3-2.5 3 2.5M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="2.5" cy="19.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2" fill="currentColor"/><path d="M21 16l-5-5-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9h10M7 12.5h6M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5v3.5M18.5 6.5l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 10h9M7.5 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-stage" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 7h5M15 7h3M6 11h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 21l2-5M17 21l-2-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c4 0 6 10 10 10H21M3 17h3.5c1.6 0 2.8-1.6 3.9-3.6M13.6 9.6C14.7 8.1 15.6 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17.4" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <!-- 1.4.2: Connect (one QR code for every phone, tablet and TV), and the little arrow of the Main Screen and Stage buttons -->
+  <symbol id="i-qr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M21 15h-3a2 2 0 0 0-2 2v4M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><img id="brandLogo" class="brand-logo" alt="" hidden><svg id="brandIcon" class="ic"><use href="#i-logo"/></svg><span id="brandName">WorshipLink</span><small class="brand-ver" id="brandVer"></small><button type="button" class="brand-mode x-expert" id="brandMode" title="Expert mode on this computer: every tool shows. Settings → Mode switches back to Standard.">Expert</button></div>
+  <div class="spacer"></div>
+  <!-- 1.5.0: a long job whose card was hidden (Hide) goes on here: “2 jobs · 41%”, with the list under it -->
+  <div class="jobs-wrap">
+    <button type="button" class="btn jobs-btn" id="btnJobs" hidden aria-haspopup="true" aria-expanded="false" aria-controls="jobsMenu"><svg class="job-spin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 1 8 8"/></svg><span class="tb-label" id="btnJobsText"></span><span id="btnJobsPct"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg><span class="jobs-bar" aria-hidden="true"><i id="btnJobsBar"></i></span></button>
+    <div class="jobs-menu" id="jobsMenu" role="region" aria-label="Jobs running" hidden><h2>Running now</h2><div id="jobsList"></div><p class="jobs-foot" id="jobsFoot"></p></div>
+  </div>
+  <button class="btn lib-btn" id="btnLibrary"><svg class="ic"><use href="#i-folder"/></svg><span class="tb-label" id="btnLibraryText">Library</span><em class="lib-sync" id="btnLibrarySync" hidden></em></button>
+  <!-- 1.5.0: Activate screen (was Main Screen, Stage and Stream): its name turns every screen it has been given on, or
+       off, in one click; its ▾ opens the panel with every screen output: which screen shows the Main Screen, the Stage
+       Screen or the Stream Screen (one output per screen), their Slide shapes, the stream window and the lower third.
+       A green dot shows the screens are on. Everything outside this computer (phones, TVs, OBS links, cameras) is in Connect. -->
+  <div class="split" id="screensSplit">
+    <button class="btn split-main" id="btnScreens" aria-pressed="false" title="Activate screen: turn on the screens (the Main Screen, the Stage and Stream Screens on the screens given to them)"><span class="on-dot" aria-hidden="true"></span><svg class="ic"><use href="#i-screen"/></svg><span class="btn-label tb-label">Activate screen</span></button>
+    <button class="btn split-arrow" id="btnScreensPick" aria-haspopup="dialog" aria-expanded="false" aria-label="Activate screen: assign the screens" title="Assign the screens: which screen shows what"><svg class="ic chev"><use href="#i-chev"/></svg></button>
+  </div>
+  <!-- 1.4.2: WorshipLink Connect — one QR code for the phone remote, TVs, the stream window and phone cameras (was TV and Phone remote);
+       1.5.0: the cameras and the lower third link (for OBS) too -->
+  <button class="btn" id="btnConnect" title="WorshipLink Connect: one QR code for phones, tablets and TVs — the remote, the Main Screen or Stage on a TV, the stream, phone cameras — and the cameras and OBS links"><svg class="ic"><use href="#i-qr"/></svg><span class="tb-label" id="btnConnectText">Connect</span></button>
+  <button class="btn x-expert" id="btnLocal" title="Show output fullscreen on this screen"><svg class="ic"><use href="#i-expand"/></svg><span class="btn-label tb-label">Fullscreen here</span></button>
+  <button class="btn x-expert" id="btnShare" hidden title="Share another program’s window or a screen (computers only)"><svg class="ic"><use href="#i-share"/></svg><span class="btn-label tb-label" id="btnShareText">Share screen</span></button>
+  <!-- 1.0.0: the website only (computers): where to get the desktop app -->
+  <button class="btn x-expert" id="btnDesktop" title="Get the WorshipLink desktop app for this computer" hidden><svg class="ic"><use href="#i-download"/></svg><span class="tb-label" id="btnDesktopText">Desktop app</span></button>
+  <!-- 1.0.0: the user's manual (help.html), in the website and the desktop app -->
+  <button class="btn" id="btnHelp" title="User’s manual (help)"><svg class="ic"><use href="#i-help"/></svg><span class="tb-label">Help</span></button>
+  <button class="btn" id="btnSettings" title="Settings"><svg class="ic"><use href="#i-gear"/></svg><span class="tb-label">Settings</span></button>
+</header>
+<!-- 1.5.0: the Activate screen panel, under its ▾: which screen shows what (only the screens connected to this computer
+     show; Identify puts each one's number on it), and each output's settings. It scrolls when taller than the window,
+     and stays open until Esc, its ▾ or a click outside. -->
+<div class="screen-pop" id="screenPop" role="dialog" aria-labelledby="screenPopTitle" tabindex="-1" hidden>
+  <div class="sp-head"><b id="screenPopTitle">Activate screen</b><span class="sp-state" id="screenPopState"></span></div>
+  <div class="sp-body" id="screenPopBody">
+    <section class="sp-sec sp-assign-sec">
+      <div class="sp-assign"><h4 class="sp-cap sp-h">Assign screen</h4><button type="button" class="btn sm" id="screenPopIdentify" title="Show each screen’s number on that screen for a few seconds"><svg class="ic"><use href="#i-screen"/></svg><span>Identify</span></button></div>
+      <div class="sp-rows" id="screenPopRows"></div>
+      <p class="hint sp-hint" id="screenPopHint"></p>
+    </section>
+    <!-- 1.5.0 (second round): each output on one line, on or off and where; then the Zoom/OBS window (was the stream
+         window) and the streaming helper. Their settings are folded under More settings, in Expert mode only. -->
+    <section class="sp-sec sp-outs">
+      <div class="sp-out" id="spOutput"><b>Main Screen</b><span class="sp-state" id="spStateOutput"></span></div>
+      <div class="sp-out" id="spStage"><b>Stage Screen</b><span class="sp-state" id="spStateStage"></span></div>
+      <div class="sp-out" id="spStream"><b>Stream Screen</b><span class="sp-state" id="spStateStream"></span><small class="sp-out-sub">the camera with the words, on a kids room TV</small></div>
+      <div class="stream-row">
+        <button type="button" class="btn primary" id="streamOpen"><span>Open Zoom/OBS window</span></button>
+        <button type="button" class="btn" id="streamToggle">Hide lower third</button>
+        <button type="button" class="btn" id="streamHelpOpen">Set up streaming…</button>
+      </div>
+      <p class="hint sp-hint"><span id="streamState" class="stream-state"></span>The Zoom/OBS window is the stream in a window of its own, to share in Zoom, Teams or Meet, or to capture in OBS on this computer: their lists show it as “Zoom/OBS — WorshipLink”. It is silent, and Activate screen leaves it alone.</p>
+    </section>
+    <details class="sp-more x-expert" id="spMore">
+      <summary><span class="sp-more-t">More settings</span><small>Slide shape, the stream’s camera and sound, the lower third</small></summary>
+      <section class="sp-sec sp-shapes">
+        <h4 class="sp-cap">Slide shape</h4>
+        <div class="sp-shape-row"><span class="sp-shape-name" id="spShapeCapOutput">Main Screen</span><div class="sp-shape-btns" data-shape-for="output" role="group" aria-labelledby="spShapeCapOutput"><button type="button" data-shape="auto" aria-pressed="true">Match screen</button><button type="button" data-shape="16:9" aria-pressed="false">16:9</button><button type="button" data-shape="16:10" aria-pressed="false">16:10</button><button type="button" data-shape="4:3" aria-pressed="false">4:3</button></div></div>
+        <p class="hint sp-hint sp-shape-hint" id="spShapeHintOutput"></p>
+        <div class="sp-shape-row"><span class="sp-shape-name" id="spShapeCapStage">Stage Screen</span><div class="sp-shape-btns" data-shape-for="stage" role="group" aria-labelledby="spShapeCapStage"><button type="button" data-shape="auto" aria-pressed="true">Match screen</button><button type="button" data-shape="16:9" aria-pressed="false">16:9</button><button type="button" data-shape="16:10" aria-pressed="false">16:10</button><button type="button" data-shape="4:3" aria-pressed="false">4:3</button></div></div>
+        <p class="hint sp-hint sp-shape-hint" id="spShapeHintStage"></p>
+        <div class="sp-shape-row"><span class="sp-shape-name" id="spShapeCapStream">Stream Screen</span><div class="sp-shape-btns" data-shape-for="stream" role="group" aria-labelledby="spShapeCapStream"><button type="button" data-shape="auto" aria-pressed="true">Match screen</button><button type="button" data-shape="16:9" aria-pressed="false">16:9</button><button type="button" data-shape="16:10" aria-pressed="false">16:10</button><button type="button" data-shape="4:3" aria-pressed="false">4:3</button></div></div>
+        <p class="hint sp-hint sp-shape-hint" id="spShapeHintStream"></p>
+      </section>
+      <section class="sp-sec stream-help" id="spStreamSet">
+        <h4 class="sp-cap">Stream Screen and Zoom/OBS window</h4>
+        <div class="sp-field"><span class="sp-lbl">Background</span>
+          <div class="seg stream-bg" id="streamBg">
+            <button type="button" class="btn" data-bg="camera">Camera</button>
+            <button type="button" class="btn" data-bg="green">Green screen</button>
+            <button type="button" class="btn" data-bg="black">Black</button>
+          </div></div>
+        <div id="streamCamRow" class="sp-field stream-cam"><label class="sp-lbl" for="streamCam">Camera</label><select id="streamCam" aria-label="Camera on the stream"></select></div>
+        <p class="hint sp-hint" id="streamBgHint"></p>
+        <!-- 1.5.0: the Stream Screen's sound: the camera's, on a speaker chosen for it (off at first) -->
+        <div id="streamSoundRow" class="stream-sound">
+          <div class="sp-field"><label class="sp-lbl" for="streamSound">Sound</label><select id="streamSound"><option value="">Off</option></select></div>
+          <p class="hint sp-hint">The camera’s sound (Sound ticked for it in Connect → Cameras) plays on the speaker chosen here, such as the kids room TV, on the Stream Screen only: the Zoom/OBS window stays silent. Off at first; not the church speakers, which would echo.</p>
+        </div>
+      </section>
+      <section class="sp-sec">
+        <h4 class="sp-cap">Lower third</h4>
+        <p class="hint warn" id="streamSharedNote" hidden></p>
+        <div class="row3">
+          <label>Size<select id="setLtSize" data-shared><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+          <label>Style<select id="setLtStyle" data-shared><option value="band">Dark band</option><option value="box">Box</option><option value="text">Text only (shadow)</option></select></label>
+          <label>Max text size<input type="number" id="setLtMaxFont" data-shared min="28" max="110" step="2"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="setLtJoin" data-shared> Join lyric lines in pairs (4 lines become 2)</label>
+        <label class="check"><input type="checkbox" id="setLtSongTitle" data-shared> Song title above the lyrics</label>
+        <label class="check"><input type="checkbox" id="setLtRef" data-shared> Bible reference above the verses</label>
+        <p class="hint sp-hint">The lower third follows the live slide and hides on Clear, Black and Logo. Shared by every computer. The link for OBS, vMix or Streamlabs (the lower third alone) is in <b>Connect → Stream</b>.</p>
+      </section>
+    </details>
+  </div>
+</div>
+<!-- 17.7.5: desktop app only — the website has a newer version than this computer's app -->
+<div class="update-bar" id="updateBar" hidden>
+  <svg class="ic"><use href="#i-info"/></svg>
+  <span id="updateText"></span>
+  <button type="button" class="btn sm primary" id="updateNow" hidden>Update now…</button>
+  <button type="button" class="btn sm" id="updateOk">OK</button>
+</div>
+
+<div class="workspace" id="workspace">
+  <!-- SCHEDULE -->
+  <section class="panel schedule">
+    <div class="panel-head">
+      <h2>Schedule</h2>
+      <div class="head-actions">
+        <button class="btn sm ghost" id="schedNew" title="Start a new empty schedule">New</button>
+        <button class="btn sm ghost" id="schedOpen" title="Open a saved schedule file">Open</button>
+        <button class="btn sm ghost" id="schedSave" title="Save schedule to a file">Save</button>
+        <button class="btn sm ghost sched-io x-expert" id="schedExport" aria-label="Export…" title="Export…: one zip file with this schedule and the songs, presentations and videos it uses, to open on another computer"><svg class="ic"><use href="#i-download"/></svg><span class="lbl">Export…</span></button>
+        <button class="btn sm ghost sched-io x-expert" id="schedImport" aria-label="Import…" title="Import…: open a schedule zip made with Export…, and add what this computer doesn’t have yet"><svg class="ic"><use href="#i-upload"/></svg><span class="lbl">Import…</span></button>
+      </div>
+    </div>
+    <div class="sched-bar" id="schedBar" hidden>
+      <button class="sched-name" id="schedName" type="button"></button>
+      <span class="sched-state" id="schedState"></span>
+    </div>
+    <ol class="sched-list" id="schedList"></ol>
+    <div class="sched-foot"><button class="btn sm ghost" id="schedSection" type="button" title="Add a heading to group the schedule (Worship, Word, Announcements…)"><svg class="ic"><use href="#i-plus"/></svg>Add section</button></div>
+  </section>
+
+  <!-- PREVIEW -->
+  <section class="panel preview">
+    <div class="panel-head">
+      <h2 id="previewTitle">Preview</h2>
+      <span class="sub" id="previewSub"></span>
+      <div class="head-actions">
+        <button class="btn sm" id="pvEdit" hidden>Edit song</button>
+        <button class="btn sm" id="pvAdd" hidden><svg class="ic"><use href="#i-plus"/></svg>Add to schedule</button>
+        <button class="btn sm primary" id="pvLive" hidden><svg class="ic"><use href="#i-play"/></svg>Go live</button>
+      </div>
+    </div>
+    <div class="slide-grid" id="slideGrid"></div>
+    <!-- NOTES (17.6): typed during the message, shown with the Show buttons. Computers only; kept on this computer. -->
+    <div class="notes folded" id="notes" hidden>
+      <div class="notes-grip" id="notesGrip" title="Drag to make the notes bigger or smaller. Drag right down to fold them away."></div>
+      <div class="notes-head">
+        <button type="button" class="notes-lbl" id="notesToggle" title="Open or fold the notes"><svg class="ic"><use href="#i-pen"/></svg>Notes</button>
+        <input type="text" id="notesName" maxlength="120" placeholder="Name of these notes (never shown on the screen)" autocomplete="off">
+        <span class="notes-meta" id="notesMeta"></span>
+        <label class="notes-loop" title="While the notes are on the screen, move to the next slide every 10 seconds and start again after the last"><input type="checkbox" id="notesLoop"><svg class="ic"><use href="#i-loop"/></svg>Loop <b>10 s</b></label>
+        <button type="button" class="btn sm" id="notesShowSel" title="Put only the selected words on the screen, large"><svg class="ic"><use href="#i-play"/></svg>Show selection</button>
+        <button type="button" class="btn sm primary" id="notesShow" title="Put the slide the cursor is in on the screen (Ctrl+Shift+Enter)"><svg class="ic"><use href="#i-play"/></svg>Show this slide</button>
+        <button type="button" class="btn sm notes-fold" id="notesFold"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="notes-tools">
+        <button type="button" class="ntb" data-ncmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" class="ntb" data-ncmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" class="ntb" data-ncmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+        <span class="nsep"></span>
+        <span class="ncol-lbl" title="Text colour">A</span><span id="notesColors"></span>
+        <span class="nsep"></span>
+        <button type="button" class="ntb wide" id="notesVerse" title="Put the passage open in the Scripture tab into the notes, with its reference"><svg class="ic"><use href="#i-book"/></svg>Insert verse</button>
+        <button type="button" class="ntb wide" id="notesBreak" title="Start a new slide here (Ctrl+Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h3M9 12h6M18 12h3M6 5h12v3H6zM6 16h12v3H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Slide break</button>
+        <span class="notes-hint">Always left-aligned · sized to fit the screen</span>
+      </div>
+      <div class="notes-body" id="notesBody">
+        <div class="notes-scroll"><div class="notes-doc" id="notesDoc" contenteditable="true" spellcheck="true" data-placeholder="Type the notes here while the preacher speaks. Ctrl+Enter starts a new slide. Nothing shows on the screen until you press Show."></div><div class="notes-marks" id="notesMarks"></div></div>
+        <div class="notes-bubble" id="notesBubble" hidden>
+          <button type="button" class="ntb" data-ncmd="bold"><b>B</b></button><button type="button" class="ntb" data-ncmd="italic"><i>I</i></button><button type="button" class="ntb" data-ncmd="underline"><u>U</u></button>
+          <span class="nsep"></span><button type="button" class="btn sm" id="notesSelShow"><svg class="ic"><use href="#i-play"/></svg>Show selection</button>
+        </div>
+      </div>
+      <div class="notes-foot"><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd> bold, italic, underline · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> slide break · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> show this slide · the screen changes only when you press Show</div>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <section class="panel live">
+    <div class="panel-head">
+      <h2><span class="live-dot"></span>Live</h2>
+      <span class="sub" id="liveSub">Nothing live</span>
+    </div>
+    <div class="monitor"><div id="liveMonitor"></div><div class="mode-badge" id="modeBadge"></div></div>
+    <div class="live-controls">
+      <button class="btn" id="lvPrev" title="Previous slide (←)"><svg class="ic"><use href="#i-prev"/></svg></button>
+      <button class="btn" id="lvNext" title="Next slide (→ / Space)"><svg class="ic"><use href="#i-next"/></svg></button>
+      <div class="seg">
+        <button class="btn mode" data-mode="clear" title="Hide text, keep background (Q)">Clear</button>
+        <button class="btn mode" data-mode="logo" title="Show logo (L)">Logo</button>
+        <button class="btn mode" data-mode="black" title="Black screen (. — full stop)">Black</button>
+        <button class="btn bg-rand" id="lvBgRand" title="Change to another background, picked at random from the Backgrounds library (W)"><svg class="ic"><use href="#i-shuffle"/></svg><span>Background</span></button>
+      </div>
+    </div>
+    <div class="video-bar" id="videoBar" hidden>
+      <button class="btn sm icon-only" id="vidPlay" type="button" title="Play / pause the video"><svg class="ic"><use href="#i-pause"/></svg></button>
+      <button class="btn sm icon-only" id="vidRestart" type="button" title="Play the video from the start"><svg class="ic"><use href="#i-restart"/></svg></button>
+      <div class="vid-prog" id="vidSeek" title="Click to jump"><div id="vidProg"></div></div>
+      <span class="vid-time" id="vidTime">0:00 / 0:00</span>
+      <button class="btn sm icon-only" id="vidMute" type="button" title="Sound on / off"><svg class="ic"><use href="#i-sound"/></svg></button>
+    </div>
+    <div class="loop-bar" id="loopBar" hidden>
+      <svg class="ic"><use href="#i-loop"/></svg><span id="loopText">Loop</span>
+      <div class="loop-prog"><div id="loopProg"></div></div>
+      <button class="btn sm" id="loopPause" type="button">Pause loop</button>
+    </div>
+    <div class="live-list" id="liveList"></div>
+    <div class="up-next" id="upNext"></div>
+  </section>
+
+  <div class="splitter" id="splitter" title="Drag to resize"></div>
+
+  <!-- LIBRARY -->
+  <section class="panel library">
+    <div class="lib-tabs">
+      <button class="tab" data-tab="songs" title="Songs"><svg class="ic"><use href="#i-music"/></svg><span class="tab-label">Songs</span> <span class="count" id="songCount"></span></button>
+      <button class="tab" data-tab="bible" title="Scripture"><svg class="ic"><use href="#i-book"/></svg><span class="tab-label">Scripture</span></button>
+      <button class="tab" data-tab="custom" title="Custom"><svg class="ic"><use href="#i-slides"/></svg><span class="tab-label">Custom</span> <span class="count" id="customCount"></span></button>
+      <button class="tab" data-tab="bg" title="Backgrounds"><svg class="ic"><use href="#i-image"/></svg><span class="tab-label">Backgrounds</span> <span class="count" id="bgCount"></span></button>
+      <button class="tab" data-tab="fn" title="Function"><svg class="ic"><use href="#i-timer"/></svg><span class="tab-label">Function</span> <span class="count on-air" id="fnCount" hidden></span></button>
+    </div>
+
+    <div class="lib-body" id="tab-songs">
+      <div class="toolbar">
+        <input type="search" id="songSearch" placeholder="Search title, artist or lyrics…" autocomplete="off">
+        <select id="songScope" title="Search in">
+          <option value="all">All</option><option value="title">Title</option><option value="lyrics">Lyrics</option>
+        </select>
+        <button class="btn sm" id="songImport" title="Import songs from WorshipLink or another program (SongSelect, OpenLP, OpenSong, ChordPro, ProPresenter, EasyWorship, plain text)">Import…</button>
+        <button class="btn sm" id="songNew"><svg class="ic"><use href="#i-plus"/></svg>New song</button>
+        <button class="btn sm ghost x-expert" id="songExport" title="Download all songs as a zip in the same format">Export all</button>
+        <button class="btn sm ghost x-expert" id="songReport" title="The songs shown on the screens, for the CCLI report">CCLI report…</button>
+      </div>
+      <div class="song-table">
+        <div class="song-row head"><span>Title</span><span>Artist</span><span id="songCol3">First line</span><span></span></div>
+        <div id="songList" class="song-rows"></div>
+      </div>
+    </div>
+
+    <div class="lib-body" id="tab-custom" hidden>
+      <div class="toolbar">
+        <input type="search" id="customSearch" placeholder="Search presentations…" autocomplete="off">
+        <button class="btn sm" id="customNew"><svg class="ic"><use href="#i-plus"/></svg>New presentation</button>
+      </div>
+      <div class="custom-list" id="customList"></div>
+    </div>
+
+    <div class="lib-body" id="tab-bg" hidden>
+      <div class="toolbar">
+        <span class="muted" id="bgInfo">Click an image to use it as the slide background.</span>
+        <div class="spacer"></div>
+        <button class="btn sm" id="bgImport"><svg class="ic"><use href="#i-plus"/></svg>Add pictures or videos</button>
+        <button class="btn sm ghost" id="bgNone">No background</button>
+      </div>
+      <div class="bg-grid" id="bgGrid"></div>
+    </div>
+
+    <!-- Function (17.5): a message along the bottom of the slide, and a countdown timer for the stage window -->
+    <div class="lib-body" id="tab-fn" hidden>
+      <div class="fn-grid">
+        <section class="fn-card" id="fnMsgCard">
+          <h4><svg class="ic"><use href="#i-screen"/></svg><label for="fnMsgText">Message on the Main Screen</label> <span class="fn-state" id="fnMsgState"></span></h4>
+          <textarea id="fnMsgText" rows="2" maxlength="200" placeholder="For example: The parent of child 12, please come to the nursery"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="fnMsgShow"><svg class="ic"><use href="#i-play"/></svg><span>Show message</span></button>
+            <button type="button" class="btn" id="fnMsgHide">Hide</button>
+            <span class="hint fn-count" id="fnMsgLen"></span>
+          </div>
+          <div class="fn-recent" id="fnMsgRecent"></div>
+          <p class="hint">Along the bottom of the slide on the Main Screen, Fullscreen here and the TVs. Not on the Stage or the live stream. It stays until you click Hide.</p>
+        </section>
+        <!-- 1.4.2: the Stage's own message, for the people on stage (the congregation doesn't see it) -->
+        <section class="fn-card" id="fnStageCard">
+          <h4><svg class="ic"><use href="#i-stage"/></svg><label for="fnStageText">Message on the Stage</label> <span class="fn-state" id="fnStageState"></span></h4>
+          <textarea id="fnStageText" rows="2" maxlength="200" placeholder="For example: Last chorus, then the offering"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="fnStageShow"><svg class="ic"><use href="#i-play"/></svg><span>Show on the Stage</span></button>
+            <button type="button" class="btn" id="fnStageHide">Hide</button>
+            <span class="hint fn-count" id="fnStageLen"></span>
+          </div>
+          <p class="hint">Only on the Stage Screen and Connect’s Stage screens, for the musicians. The congregation doesn’t see it.</p>
+        </section>
+        <section class="fn-card" id="fnTimerCard">
+          <h4><svg class="ic"><use href="#i-timer"/></svg>Countdown timer <span class="fn-state" id="fnTimerState"></span></h4>
+          <div class="fn-clock" id="fnTimerShow">0:00</div>
+          <div class="fn-presets" id="fnPresets">
+            <button type="button" class="chip" data-min="1">1 min</button><button type="button" class="chip" data-min="3">3</button><button type="button" class="chip" data-min="5">5</button>
+            <button type="button" class="chip" data-min="10">10</button><button type="button" class="chip" data-min="15">15</button><button type="button" class="chip" data-min="20">20</button>
+            <button type="button" class="chip" data-min="30">30</button><button type="button" class="chip" data-min="45">45</button><button type="button" class="chip" data-min="60">60</button>
+          </div>
+          <div class="fn-set">
+            <label>Minutes<input type="number" id="fnMinutes" min="0" max="600" step="1" value="5"></label>
+            <button type="button" class="btn primary" id="fnStart"><svg class="ic"><use href="#i-play"/></svg><span>Start</span></button>
+            <button type="button" class="btn" id="fnPause"><svg class="ic"><use href="#i-pause"/></svg><span>Pause</span></button>
+            <button type="button" class="btn ghost" id="fnReset" title="Stop the timer and take it off the stage window">Reset</button>
+            <span class="fn-adj"><button type="button" class="btn sm" data-add="-60" title="One minute less">−1 min</button><button type="button" class="btn sm" data-add="60" title="One minute more">+1 min</button></span>
+          </div>
+          <p class="hint">Shows at the upper right of the <b>Stage Screen</b> (Activate screen, at the top). A preset starts at once. In the last minute it turns yellow; after zero it shows the extra time in red.</p>
+        </section>
+        <section class="fn-card" id="fnCdCard">
+          <h4><svg class="ic"><use href="#i-timer"/></svg>Countdown on screen <span class="fn-state" id="cdState"></span></h4>
+          <div class="ref-mode cd-mode" id="cdMode" role="group" aria-label="Kind of countdown"><button type="button" data-cd-mode="fixed">Fixed time</button><button type="button" data-cd-mode="until">Count to a time</button></div>
+          <div class="fn-clock idle" id="cdShow">5:00</div>
+          <div class="fn-presets" id="cdFixed"><span id="cdPresets"><button type="button" class="chip" data-cd-min="5">5 min</button><button type="button" class="chip" data-cd-min="10">10 min</button><button type="button" class="chip" data-cd-min="15">15 min</button></span></div>
+          <div id="cdUntil" hidden><label class="cd-at">Count down to <input type="time" id="cdAt" step="60"></label><p class="hint" id="cdUntilNote"></p></div>
+          <label class="cd-label">Words above the time <input type="text" id="cdLabel" maxlength="60" placeholder="For example: Service starts in"></label>
+          <div class="fn-set">
+            <button type="button" class="btn primary" id="cdStart"><svg class="ic"><use href="#i-play"/></svg><span>Start</span></button>
+            <button type="button" class="btn" id="cdPause"><svg class="ic"><use href="#i-pause"/></svg><span>Pause</span></button>
+            <button type="button" class="btn ghost" id="cdReset" title="Take it off the screen">Reset</button>
+          </div>
+          <p class="hint">Top left corner of the main output (the projector, Fullscreen here and the TVs). Not on the stage window or the live stream. In the last minute it turns yellow; at zero it goes away by itself.</p>
+        </section>
+      </div>
+    </div>
+
+    <div class="lib-body" id="tab-bible" hidden>
+      <div class="toolbar">
+        <select id="bibleSelect" title="Translation"></select>
+        <select id="bible2Select" title="A second translation beside the first, one verse per slide"></select>
+        <div class="ref-mode" id="refMode" role="group" aria-label="Scripture search style" title="Smart: one box for references and word search. Classic: Book, Chapter and Verse boxes — Tab or → moves to the next box.">
+          <button type="button" data-ref-mode="smart">Smart</button><button type="button" data-ref-mode="classic">Classic</button>
+        </div>
+        <div class="classic-ref" id="refClassic" hidden>
+          <label class="cl-box cl-book"><small>Book</small><input type="text" id="clBook" autocomplete="off" spellcheck="false" placeholder="he → Hebrews"><span class="cl-pop" id="clPop" hidden></span></label>
+          <label class="cl-box cl-ch"><small>Chapter</small><input type="text" id="clCh" inputmode="numeric" autocomplete="off" maxlength="3"></label>
+          <span class="cl-sep">:</span>
+          <label class="cl-box cl-vs"><small>Verse</small><input type="text" id="clVs" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="all"></label>
+        </div>
+        <input type="search" id="refInput" placeholder="Type a reference (John 3:16-18) or words to search…" autocomplete="off">
+        <select id="searchScope" title="Search in">
+          <option value="all">Whole Bible</option><option value="ot">Old Testament</option>
+          <option value="nt">New Testament</option><option value="book">Current book</option>
+        </select>
+        <button class="btn sm" id="refGo" title="Find"><svg class="ic tb-ic"><use href="#i-search"/></svg><span class="btn-label">Find</span></button>
+        <button class="btn sm auto-btn" id="refAuto" type="button" aria-pressed="false" title="Auto show: when this is on, pressing Enter (or Find) after a reference sends it live straight away, instead of only to Preview"><span class="dot"></span><svg class="ic tb-ic"><use href="#i-bolt"/></svg><span class="btn-label">Auto show</span></button>
+        <button class="btn sm auto-btn" id="refCompress" type="button" aria-pressed="false" title="Compress: a Bible passage goes on one slide instead of several (also Tithes and side by side); the text shrinks to fit. For this computer; the phone remote can switch it too."><span class="dot"></span><svg class="ic tb-ic"><use href="#i-compress"/></svg><span class="btn-label">Compress</span></button>
+      </div>
+      <div class="scripture">
+        <div class="books" id="bookList"></div>
+        <div class="chapters" id="chapterList"></div>
+        <div class="passage" id="passage"></div>
+        <div class="bhist" id="bibleHist"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Phone / small-tablet layout: mini live bar + bottom navigation (hidden on desktop) -->
+<div class="m-live" id="mLive">
+  <button class="m-live-info" data-mview="live"><span class="live-dot"></span><span id="mLiveText">Nothing live</span></button>
+  <button class="btn" id="mPrev" aria-label="Previous slide"><svg class="ic"><use href="#i-prev"/></svg></button>
+  <button class="btn" id="mNext" aria-label="Next slide"><svg class="ic"><use href="#i-next"/></svg></button>
+  <button class="btn mode" data-mode="black" id="mBlack">Black</button>
+</div>
+<nav class="m-nav" id="mNav">
+  <button data-mview="library" class="on"><svg class="ic"><use href="#i-music"/></svg>Library</button>
+  <button data-mview="schedule"><svg class="ic"><use href="#i-book"/></svg>Schedule</button>
+  <button data-mview="preview"><svg class="ic"><use href="#i-image"/></svg>Preview</button>
+  <button data-mview="live"><svg class="ic"><use href="#i-screen"/></svg>Live</button>
+</nav>
+
+<!-- Local fullscreen output -->
+<div class="local-out" id="localOut" hidden><div id="localDisplay"></div><button type="button" class="local-exit" id="localExit" hidden title="Leave full screen" aria-label="Leave full screen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+
+<!-- Song editor -->
+<dialog id="songDialog" class="dialog wide">
+  <form method="dialog" id="songForm">
+    <div class="dlg-head"><h3 id="songDlgTitle">New song</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body song-edit">
+      <div class="row2">
+        <label>Title<input id="sTitle" required></label>
+        <label>Artist / Author<input id="sArtist"></label>
+      </div>
+      <div class="row2">
+        <label>Key<input id="sKey" placeholder="optional"></label>
+        <label>CCLI #<input id="sCcli" placeholder="optional"></label>
+      </div>
+      <div class="lyrics-label">
+        <span>Lyrics</span>
+        <span class="inserts"><span class="ins-label">Insert section:</span>
+          <button type="button" class="chip sec-bridge" data-ins="Bridge">Bridge</button>
+          <button type="button" class="chip sec-bridge" data-ins="Bridge 2">Bridge 2</button>
+          <button type="button" class="chip sec-bridge" data-ins="Bridge 3">Bridge 3</button>
+          <button type="button" class="chip sec-chorus" data-ins="Chorus">Chorus</button>
+          <button type="button" class="chip sec-chorus" data-ins="Chorus 2">Chorus 2</button>
+          <button type="button" class="chip sec-chorus" data-ins="Chorus 3">Chorus 3</button>
+          <button type="button" class="chip sec-end" data-ins="Ending">Ending</button>
+          <button type="button" class="chip sec-end" data-ins="Intro">Intro</button>
+          <button type="button" class="chip sec-end" data-ins="Outro">Outro</button>
+          <button type="button" class="chip sec-pre" data-ins="Pre-Chorus">Pre-Chorus</button>
+          <button type="button" class="chip sec-pre" data-ins="Pre-Chorus 2">Pre-Chorus 2</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse">Verse</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse 2">Verse 2</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse 3">Verse 3</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse 4">Verse 4</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse 5">Verse 5</button>
+          <button type="button" class="chip sec-verse" data-ins="Verse 6">Verse 6</button>
+        </span>
+      </div>
+      <textarea id="sLyrics" spellcheck="false" placeholder="[Verse]&#10;First line&#10;Second line&#10;&#10;[Chorus]&#10;…"></textarea>
+      <p class="hint" id="sInfo">Put each section under a header like [Verse], [Chorus] or [Bridge 2], with a blank line between sections.</p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger ghost" id="sDelete">Delete song</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="save" id="sSave">Save song</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cast help -->
+<!-- 1.4.2: the output on other screens, by QR code (js/remote-host.js). Replaces the 6-digit TV code and Chromecast. -->
+<!-- 1.4.2: WorshipLink Connect (was the TV and Phone remote windows): one QR code, link and PIN for every phone, tablet
+     and TV — it opens a page where the device chooses what it is for (Main Screen, Stage, Remote, the stream window, a
+     camera); then each part with its own link, how many devices are connected and how fast they answer (js/remote-host.js) -->
+<dialog id="connectDialog" class="dialog connect-dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>WorshipLink Connect</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body connect-body">
+      <div id="connectBox"></div>
+      <!-- 1.5.0: the cameras (was Stream → Cameras…): this computer's own, USB cameras and phones, up to 5 (js/cameras.js) -->
+      <section class="cx-sec cx-cams" id="cxCams">
+        <h4>Cameras</h4>
+        <p class="hint cam-link-st" id="camLinkState"></p>
+        <div class="cam-list" id="camList"></div>
+        <p class="hint">Camera 1 is this computer’s own camera; cameras 2 to 5 can be phones, a USB webcam or an HDMI capture device. A phone scans the code above and chooses its camera; one that drops off keeps its camera for 5 minutes and comes back by itself. <b>Show on stream</b> picks the camera the Stream Screen and the Zoom/OBS window show. Each camera also has its own link, for OBS, vMix, Streamlabs or any program that takes a browser source.</p>
+      </section>
+      <div id="connectHelp"></div>
+      <details class="connect-more" id="connectMore">
+        <summary>Other ways to show the slides on a TV</summary>
+        <ul>
+          <li>An <b>HDMI cable</b> is always the most reliable for Sunday services.</li>
+          <li><b>Windows (Miracast):</b> press <kbd>Win</kbd>+<kbd>K</kbd>, connect to the TV, and choose <b>Extend</b>. The TV becomes another screen: open <b>Activate screen</b> ▾ and set its number to <b>Main Screen</b>.</li>
+          <li><b>Mac (AirPlay):</b> Control Centre → Screen Mirroring → the TV → <b>Use As Separate Display</b>, then give it the <b>Main Screen</b> in <b>Activate screen</b> ▾.</li>
+          <li><b>A phone or tablet as the screen:</b> scan the code, choose <b>Main Screen</b> or <b>Stage</b>, turn it sideways (it shows only the slides, full screen, and stays awake), then mirror it to the TV — iPhone: Control Centre → <b>Screen Mirroring</b>; Android: <b>Cast</b> or <b>Smart View</b>.</li>
+          <li class="web-only"><b>One phone only — mirror mode:</b> put the songs and verses in the Schedule first. Tap <b>Start mirror mode</b>, turn the phone sideways and mirror it to the TV. The phone then shows only the slide: <b>tap the right side</b> for the next slide, <b>the left side</b> to go back, <b>swipe up</b> for black, <b>press and hold</b> to leave. On an iPhone, open the app from its Home Screen icon so Safari’s bar doesn’t show.
+            <p><button type="button" class="btn sm" id="mirrorStart"><svg class="ic"><use href="#i-expand"/></svg><span>Start mirror mode</span></button></p></li>
+        </ul>
+      </details>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost danger" id="connectOff" hidden>Turn off</button><div class="spacer"></div><button class="btn primary" value="close" formnovalidate>Done</button></div>
+  </form>
+</dialog>
+
+<!-- 1.0.0: Desktop app (the website only): the file for this computer, and the church's download link -->
+<dialog id="desktopDialog" class="dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Get the desktop app</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body cast-help desk-help">
+      <p class="desk-lead">The desktop app does what this website does, made for the control computer: it stays signed in to Google, and the Main Screen opens full screen on the projector straight away. The library stays in Google Drive.</p>
+      <p class="warn-line" id="deskNoLink" hidden>No download link yet. Whoever looks after WorshipLink puts the desktop app files in a GitHub release (or a Google Drive folder shared as <b>Anyone with the link</b>), adds the link to the website’s <b>js/config.js</b> (<code>desktopLink</code>), then uploads the website again (WorshipLink Setup Guide, step 4).</p>
+      <h4 id="deskForHead">For this computer</h4>
+      <div id="deskFor"></div>
+      <p class="hint" id="deskNote"></p>
+    </div>
+    <div class="dlg-foot"><div class="spacer"></div><button type="button" class="btn primary" id="deskOpen"><svg class="ic"><use href="#i-download"/></svg><span id="deskOpenText">Open download folder</span></button><button class="btn" value="close" formnovalidate>Close</button></div>
+  </form>
+</dialog>
+
+<!-- 1.4.0: Share a screen (computers only) -->
+<dialog id="shareDialog" class="dialog share-dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Share a screen</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <p class="hint share-lead">Show another program live — PowerPoint, Keynote, a PDF or a video — with its animations, exactly as it plays there.</p>
+      <h4>What to share</h4>
+      <div class="share-what">
+        <div class="share-prev" id="sharePrevWrap"><video id="sharePrev" muted playsinline autoplay></video><span>No window chosen</span></div>
+        <div><b id="shareName">Nothing chosen yet</b>
+          <button type="button" class="btn sm" id="shareChoose"><svg class="ic"><use href="#i-share"/></svg><span>Choose a window or screen…</span></button></div>
+      </div>
+      <div class="share-picker" id="sharePicker" hidden></div>
+      <h4>Show it on</h4>
+      <label class="check"><input type="checkbox" id="shareProj" checked> <b>Projector</b> <span class="hint">the Main Screen window and Fullscreen here</span></label>
+      <label class="check"><input type="checkbox" id="shareStage"> <b>Stage</b> <span class="hint">off: the singers keep their lyrics</span></label>
+      <label class="check"><input type="checkbox" id="shareStream"> <b>Live stream</b> <span class="hint">the Stream Screen and the Zoom/OBS window</span></label>
+      <p class="warn-line" id="shareNone" hidden>Tick at least one screen.</p>
+      <p class="hint">Tip: in PowerPoint, Slide Show → Set Up Slide Show → <b>Browsed by an individual (window)</b>, and keep that window on your own screen (not minimised). Move the slides in PowerPoint itself: click it first, then the clicker or the arrow keys. TVs keep the slides.</p>
+    </div>
+    <div class="dlg-foot"><div class="spacer"></div><button class="btn" value="close" formnovalidate>Cancel</button><button type="button" class="btn primary" id="shareStart" disabled><svg class="ic"><use href="#i-share"/></svg><span id="shareStartText">Start sharing</span></button></div>
+  </form>
+</dialog>
+
+
+
+
+
+<!-- Presentation editor (Custom tab): a title with slides under it -->
+<dialog id="customDialog" class="dialog wide">
+  <form method="dialog" onsubmit="return false">
+    <div class="dlg-head"><h3 id="customDlgTitle">New presentation</h3><button type="button" class="btn icon-only ghost" data-close title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body custom-edit">
+      <label>Presentation title<input id="cTitle" maxlength="120" placeholder="For example: Announcements, Welcome, Church camp"></label>
+      <div class="cloop">
+        <label class="check"><input type="checkbox" id="cLoop"> <svg class="ic"><use href="#i-loop"/></svg><b>Loop</b>: when it is live, show each slide for</label>
+        <input type="number" id="cLoopSecs" min="2" max="600" step="1" value="8" aria-label="Seconds per slide"><span>seconds, and start again after the last slide</span>
+      </div>
+      <h4 class="cs-head">Slides</h4>
+      <div class="cslides" id="cSlides"></div>
+      <div class="cadd">
+        <button type="button" class="btn sm" id="cAddText"><svg class="ic"><use href="#i-plus"/></svg>Text slide</button>
+        <button type="button" class="btn sm" id="cAddPics"><svg class="ic"><use href="#i-image"/></svg>Picture slides…</button>
+        <button type="button" class="btn sm" id="cAddVideo"><svg class="ic"><use href="#i-video"/></svg>Video…</button>
+        <span class="hint">Pictures are made smaller (at most 1920×1080) before they are saved. Videos (MP4 plays everywhere) go to Google Drive and every computer keeps a copy. Text uses the slide style from Settings.</span>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn ghost danger" id="cDelete">Delete</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="button" class="btn primary" id="cSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- New schedule (17.5): blank, or from a template -->
+<dialog id="newSchedDialog" class="dialog">
+  <form method="dialog" onsubmit="return false">
+    <div class="dlg-head"><h3>New schedule</h3><button type="button" class="btn icon-only ghost" data-close title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body ns-body">
+      <label>Name<input id="nsName" maxlength="80" autocomplete="off" spellcheck="false"></label>
+      <h4>Start from</h4>
+      <div id="nsList" class="ns-list" role="list" aria-label="Start from"></div>
+      <div class="btn-row"><button type="button" class="btn sm" id="nsSaveTpl"><svg class="ic"><use href="#i-plus"/></svg>Save the open schedule as a template…</button></div>
+      <p class="hint">A template is a schedule to start from: its sections, and the songs, readings and presentations used every week. Templates are kept in Google Drive (folder <b>Templates</b>), so every computer has them.</p>
+    </div>
+    <div class="dlg-foot"><div class="spacer"></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="nsCreate">Create</button></div>
+  </form>
+</dialog>
+
+<!-- Saved schedules (library folder) -->
+<dialog id="schedDialog" class="dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Open schedule</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body"><div id="schedFiles" class="sched-files"></div></div>
+  </form>
+</dialog>
+
+<!-- A short question with a text box (the app's own: the desktop app can't show the browser's prompt()) -->
+<dialog id="askDialog" class="dialog narrow">
+  <form method="dialog">
+    <div class="dlg-head"><h3 id="askTitle">Name</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body"><label><span id="askMsg"></span><input id="askInput" type="text" maxlength="120" autocomplete="off" spellcheck="false"></label></div>
+    <div class="dlg-foot"><div class="spacer"></div><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok" id="askOk">OK</button></div>
+  </form>
+</dialog>
+
+<!-- 1.0.0: a deliberate yes — the button works only once the word is typed (Delete; Online or Offline in the desktop app) -->
+<dialog id="typeDialog" class="dialog narrow">
+  <form method="dialog">
+    <div class="dlg-head"><h3 id="typeTitle">Are you sure?</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <p id="typeMsg" class="type-msg"></p>
+      <label class="type-box" id="typeBox" hidden><input type="checkbox" id="typeBoxCheck"><span><b id="typeBoxTitle"></b><span class="hint" id="typeBoxHint"></span></span></label>
+      <label><span>Type <b id="typeWord">Delete</b> to confirm:</span><input id="typeInput" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="hint type-note" id="typeNote" hidden></p>
+    </div>
+    <div class="dlg-foot"><div class="spacer"></div><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok" id="typeOk" disabled>Delete</button></div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="settingsDialog" class="dialog settings-dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>WorshipLink Settings</h3><span class="dlg-ver" id="appVer"></span><button class="btn icon-only ghost" value="close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <!-- 1.4.2: one column, in this order: Theme, Keyboard shortcuts, Library, Slide style, Bible, Church info, Tithes, Data.
+         (Output screen moved to the Main Screen and Stage buttons; the Slides settings are part of Slide style.) -->
+    <div class="dlg-body settings">
+      <!-- 1.5.0 (second round): Standard or Expert, for this computer. Standard leaves out the parts marked x-expert. -->
+      <section class="set-sec set-mode" id="setModeSec">
+        <h4>Mode on this computer</h4>
+        <div class="ref-mode ui-mode" id="uiModeSeg" role="group" aria-label="Mode on this computer"><button type="button" data-ui-mode="standard" aria-pressed="false">Standard</button><button type="button" data-ui-mode="expert" aria-pressed="false">Expert</button></div>
+        <p class="hint"><b>Standard</b> shows what most weeks need: songs, schedules and running the service. <b>Expert</b> adds the tools for setting up the screens, streaming and the library: Fullscreen here, Share screen, Slide shape, the slide style, Bibles, backups and Offline mode. Each computer keeps its own mode; switching changes nothing else.</p>
+      </section>
+
+      <!-- 0.0.1: the desktop app's updates from GitHub (js/app.js, renderUpdateBox) -->
+      <section class="set-sec" id="setUpdSec" hidden>
+        <h4>Updates</h4>
+        <div id="updBox"></div>
+      </section>
+
+      <section class="set-sec">
+        <h4>Theme <span class="muted">(this device only; the projector is not affected)</span></h4>
+        <div class="theme-picker" id="themePicker"></div>
+      </section>
+
+      <section class="set-sec x-expert">
+        <h4>Keyboard shortcuts <span class="muted">(this device only)</span></h4>
+        <label class="check"><input type="checkbox" id="setShortcuts"> Enable the letter keys</label>
+        <div class="key-grid">
+          <ul>
+            <li><kbd>A</kbd>Verse 1</li><li><kbd>S</kbd>Verse 2</li><li><kbd>D</kbd>Verse 3</li><li><kbd>F</kbd>Verse 4</li><li><kbd>G</kbd>Verse 5</li><li><kbd>H</kbd>Verse 6</li>
+          </ul>
+          <ul>
+            <li><kbd>C</kbd>Chorus 1</li><li><kbd>X</kbd>Chorus 2</li><li><kbd>Z</kbd>Chorus 3</li><li><kbd>P</kbd>Pre-Chorus 1</li><li><kbd>[</kbd>Pre-Chorus 2</li>
+          </ul>
+          <ul>
+            <li><kbd>B</kbd>Bridge 1</li><li><kbd>N</kbd>Bridge 2</li><li><kbd>M</kbd>Bridge 3</li><li><kbd>I</kbd>Intro</li><li><kbd>O</kbd>Outro</li><li><kbd>E</kbd>Ending</li>
+          </ul>
+          <ul>
+            <li><kbd>L</kbd>Logo</li><li><kbd>Q</kbd>Clear text</li><li><kbd>W</kbd>Background</li><li><kbd>.</kbd>Black</li>
+          </ul>
+        </div>
+        <p class="hint key-help">The arrow keys, Space and Page Up/Down always move between slides (clickers use them). Keys don’t work while typing in a box.</p>
+      </section>
+
+      <section class="set-sec">
+        <h4>Library</h4>
+        <div id="folderBox" class="folder-box"></div>
+      </section>
+
+      <section class="set-sec x-expert">
+        <h4>Slide style</h4>
+        <p class="hint warn" id="sharedNote" hidden></p>
+        <div class="row3">
+          <label>Background<input type="color" id="setBg" data-shared></label>
+          <label>Text colour<input type="color" id="setFg" data-shared></label>
+          <label>Font
+            <select id="setFont" data-shared>
+              <option value="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Sans-serif</option>
+              <option value="Georgia, 'Times New Roman', serif">Serif</option>
+              <option value="'Palatino Linotype', Palatino, 'Book Antiqua', serif">Palatino</option>
+              <option value="'Trebuchet MS', 'Segoe UI', sans-serif">Trebuchet</option>
+              <option value="Impact, 'Arial Narrow Bold', sans-serif">Impact</option>
+            </select></label>
+        </div>
+        <label>Background image <span class="muted">(saved in the Backgrounds library — see the Backgrounds tab)</span>
+          <span class="file-row"><input type="file" id="setBgImg" data-shared accept="image/*"><button type="button" class="btn sm ghost" id="setBgClear" data-shared>No image</button></span></label>
+        <label>Darken background image <input type="range" id="setDim" data-shared min="0" max="80"></label>
+        <div class="row3">
+          <label>Max text size<input type="number" id="setMaxFont" data-shared min="40" max="160" step="4"></label>
+          <label>Lyrics align
+            <select id="setAlign" data-shared><option value="center">Centre</option><option value="left">Left</option></select></label>
+          <label>Lyrics position
+            <select id="setValign" data-shared><option value="center">Middle of the screen</option><option value="top">Top of the screen</option></select></label>
+        </div>
+        <div class="row3">
+          <label>Fade (ms)<input type="number" id="setFade" data-shared min="0" max="2000" step="50"></label>
+          <label>Max lyric lines per slide<input type="number" id="setLines" data-shared min="1" max="12"></label>
+          <label>Max characters per scripture slide<input type="number" id="setChars" data-shared min="80" max="1200" step="20"></label>
+        </div>
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" id="setShadow" data-shared> Text shadow</label>
+          <label class="check"><input type="checkbox" id="setUpper" data-shared> Lyrics in CAPITALS</label>
+          <label class="check"><input type="checkbox" id="setFooter" data-shared> Show the scripture reference above Bible verses (centred, larger than the verses)</label>
+          <label class="check"><input type="checkbox" id="setCredits" data-shared> Song credits on a song's first slide: the title, the writers, the copyright, the CCLI song number and your licence number</label>
+          <label class="check"><input type="checkbox" id="setVerseNums" data-shared> Show verse numbers</label>
+        </div>
+      </section>
+
+      <section class="set-sec x-expert">
+        <h4>Bible</h4>
+        <p class="hint" style="margin-top:0">Tick a Bible to use it: the ticked ones show in the translation lists, grouped by language, and only they are loaded. Type over a language to change it. Shared by every device.</p>
+        <div class="bible-wrap">
+          <table class="bible-table">
+            <thead><tr><th scope="col" class="b-use">Use</th><th scope="col" class="b-abbr">Abbreviation</th><th scope="col">Description</th><th scope="col" class="b-lang">Language</th><th scope="col" class="b-act"><span class="sr-only">Remove</span></th></tr></thead>
+            <tbody id="bibleSlots"></tbody>
+          </table>
+        </div>
+        <datalist id="bibleLangs"></datalist>
+        <div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm" id="bibleAdd"><svg class="ic"><use href="#i-plus"/></svg>Add a Bible (XML)…</button></div>
+        <p class="hint">Any Bible in Zefania, OSIS, OpenSong or Beblia XML format, in any language. It is saved in Google Drive for every device. The file name becomes its short name (<b>NIV.xml</b> → NIV); otherwise the app asks for one.</p>
+      </section>
+
+      <section class="set-sec">
+        <h4>Church info</h4>
+        <label>Church name<input id="setChurch" data-shared placeholder="Your church’s name"></label>
+        <label>Church logo <span class="muted">(at the top left, and shown with the Logo button)</span>
+          <span class="file-row"><img id="setLogoPrev" class="logo-prev" alt="" hidden><input type="file" id="setLogo" data-shared accept="image/*"><button type="button" class="btn sm ghost" id="setLogoClear" data-shared title="No logo: the Logo button shows the church name">Remove</button></span>
+          <span class="hint" id="setLogoNote"></span></label>
+        <label>CCLI licence number<input id="setLicence" data-shared maxlength="20" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Your church’s CCLI licence number"></label>
+        <p class="hint set-licence-hint">Your church’s CCLI Church Copyright Licence number. It goes with the song credits on the screen and at the top of the CCLI report. Shared with every computer, like the church name.</p>
+      </section>
+
+      <section class="set-sec x-expert">
+        <h4>Tithes</h4>
+        <div class="row2">
+          <label>Account name<input id="setTiName" data-shared maxlength="80" autocomplete="off"></label>
+          <label>Account details (number)<input id="setTiNumber" data-shared maxlength="40" autocomplete="off" placeholder="e.g. 12-3456-7890123-00"></label>
+        </div>
+        <div class="row2">
+          <label>Code<input id="setTiCode" data-shared maxlength="40" autocomplete="off" placeholder="e.g. Wellington"></label>
+          <label>Reference<input id="setTiRef" data-shared maxlength="60" autocomplete="off" placeholder="e.g. First and Last Name"></label>
+        </div>
+        <p class="hint" style="margin-top:2px">Scripture → second list → <b>Tithes</b>: these on the left under “Online tithes”, the verse on the right — on the Main Screen and the TVs. The Stage shows only the verse; on the live stream the lower third shows only these. Shared by every computer.</p>
+      </section>
+
+      <section class="set-sec data x-expert">
+        <h4>Data</h4>
+        <div class="btn-row">
+          <button type="button" class="btn sm" id="setBackup">Download backup</button>
+          <button type="button" class="btn sm" id="setRestore">Restore backup…</button>
+          <button type="button" class="btn sm danger ghost" id="setDeleteSongs">Delete all songs</button>
+        </div>
+        <p class="storage-status" id="storageStatus"></p>
+        <p class="hint">The library is kept in Google Drive; this device keeps a copy for offline use. The backup file holds the songs, the current schedule and the settings (not Bibles or images).</p>
+        <div class="pc-folder">
+          <p class="pc-head">Library folder on this computer</p>
+          <p class="storage-status" id="pcFolderStatus"></p>
+          <div class="btn-row" id="pcFolderBtns"></div>
+          <p class="hint">A copy of the library in an ordinary folder, kept up to date one way from Google Drive. The desktop app and this website (Chrome or Edge) can share it, so this computer downloads the library only once — also after the browser’s data has been cleared. Use the desktop app’s folder, <b>Documents ▸ WorshipLink Library</b>. Don’t put it inside a Google Drive folder on this computer (it would be uploaded again).</p>
+        </div>
+      </section>
+    </div>
+  </form>
+</dialog>
+
+<!-- 1.4.3: Import songs from WorshipLink or another program: choose, check, then import -->
+<dialog id="importDialog" class="dialog wide imp-dialog">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Import songs</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body" id="impPick">
+      <div class="imp-drop" id="impDrop">
+        <svg class="imp-drop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="imp-drop-t">Drop song files or a folder here</p>
+        <div class="btn-row"><button type="button" class="btn" id="impFiles">Choose files…</button><button type="button" class="btn" id="impFolder">Choose a folder…</button></div>
+        <p class="imp-busy" id="impBusy" hidden></p>
+      </div>
+      <p class="hint">Nothing is uploaded: the files are read on this computer. You check the songs before anything is saved.</p>
+      <h4 class="imp-h">WorshipLink can read</h4>
+      <dl class="imp-formats">
+        <dt>WorshipLink</dt><dd>Its own .txt song files, or the .zip from <b>Export all</b>.</dd>
+        <dt>CCLI SongSelect</dt><dd>The lyrics download (.txt, .usr or .bin). The writers, the copyright and the CCLI number come in too.</dd>
+        <dt>OpenLP</dt><dd>Songs exported as OpenLyrics (.xml): in OpenLP, File ▸ Export ▸ Song.</dd>
+        <dt>OpenSong</dt><dd>The files in its Songs folder.</dd>
+        <dt>ChordPro</dt><dd>.cho, .chopro, .chordpro: SongSelect chord sheets, OnSong and others. The chords are left out.</dd>
+        <dt>ProPresenter</dt><dd>Songs exported as plain text (File ▸ Export), or ProPresenter 6 files (.pro6).</dd>
+        <dt>EasyWorship 6 and 7</dt><dd>Choose its Data folder: Public Documents ▸ Softouch ▸ EasyWorship ▸ Default ▸ v6.1 ▸ Databases ▸ Data.</dd>
+        <dt>Any other program</dt><dd>Words saved as plain text (.txt): a blank line starts a new slide, and the file name becomes the title.</dd>
+      </dl>
+    </div>
+    <div class="dlg-body" id="impCheck" hidden>
+      <div class="imp-sum" id="impSum"></div>
+      <div class="imp-wrap"><table class="wl-table imp-table" id="impTable"></table></div>
+      <p class="hint"><b>Already there</b> (the same title and writer, or the same CCLI number): Keep existing leaves the library’s song as it is · Keep both adds the file’s song as a second one, with (2) after its title.</p>
+      <p class="hint"><b>New:</b> New adds it · Cancel leaves it out. <b>No CCLI number</b> in the file: add it later in the song editor; the CCLI report shows which songs still need one.</p>
+    </div>
+    <div class="dlg-foot"><span class="imp-count" id="impCount"></span><div class="spacer"></div><button type="button" class="btn ghost" id="impBack" hidden>Back</button><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button type="button" class="btn primary" id="impGo" hidden>Import songs</button></div>
+  </form>
+</dialog>
+
+<!-- 1.4.3: The songs shown on the screens, for the CCLI report -->
+<dialog id="reportDialog" class="dialog wide">
+  <form method="dialog">
+    <div class="dlg-head"><h3>CCLI report: songs shown</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="rep-bar">
+        <label>Period<select id="repPeriod"><option value="6m">Last 6 months</option><option value="year">This year</option><option value="last">Last year</option><option value="dates">Choose dates</option></select></label>
+        <label>From<input type="date" id="repFrom"></label>
+        <label>To<input type="date" id="repTo"></label>
+        <div class="rep-lic" id="repLic"></div>
+      </div>
+      <div class="rep-stats" id="repStats"></div>
+      <div class="imp-wrap"><table class="wl-table rep-table" id="repTable"></table></div>
+      <p class="hint">A song counts once a day, however many times it goes up, as CCLI counts it, while a screen is on: the Main Screen, the Stage, Fullscreen here, a phone, tablet or TV on Connect, or the live stream. The Preview doesn’t count. WorshipLink sends nothing to CCLI. Type these numbers into CCLI’s reporting page, or keep the file for when CCLI asks.</p>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" id="repCopy">Copy</button><button type="button" class="btn ghost" id="repCsv"><svg class="ic"><use href="#i-download"/></svg>Download for a spreadsheet (.csv)</button><div class="spacer"></div><button class="btn" value="close" formnovalidate>Close</button></div>
+  </form>
+</dialog>
+
+<!-- 1.4.3: A schedule and what it uses, in one zip for another computer -->
+<dialog id="schedExportDialog" class="dialog wide">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Export schedule</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <p class="sx-lead" id="sxLead"></p>
+      <div class="imp-wrap"><table class="wl-table" id="sxTable"></table></div>
+      <p class="hint">The schedule keeps only which passage and which translation, so the Bible itself isn’t copied. Import says if a translation is missing on the other computer.</p>
+    </div>
+    <div class="dlg-foot"><span class="imp-count" id="sxSize"></span><div class="spacer"></div><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button type="button" class="btn primary" id="sxGo">Save zip</button></div>
+  </form>
+</dialog>
+
+<dialog id="schedImportDialog" class="dialog wide">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Import schedule</h3><button class="btn icon-only ghost" value="cancel" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="imp-sum" id="siSum"></div>
+      <div class="imp-wrap"><table class="wl-table" id="siTable"></table></div>
+      <p class="hint"><b>Already there:</b> Keep existing leaves this computer’s copy, and the schedule uses it · Replace puts the zip’s copy in its place, in every schedule that uses it · Keep both adds the zip’s copy as a second one, with (2) after its name, and the schedule uses that.</p>
+      <p class="hint"><b>Not on this computer:</b> New adds it · Cancel leaves it out, and its place in the schedule is taken out too.</p>
+      <p class="hint">A schedule of the same name on this computer is never overwritten: this one is saved with (2) after its name.</p>
+    </div>
+    <div class="dlg-foot"><span class="imp-count" id="siCount"></span><div class="spacer"></div><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button type="button" class="btn primary" id="siGo">Import schedule</button></div>
+  </form>
+</dialog>
+
+<!-- 1.5.0 (second round): Set up syncing (the desktop app): the one-time Google setup in seven steps (js/app.js) -->
+<!-- 1.5.0: the library on Cloudflare: Set up syncing's choice, setting up or joining, and the church password (js/app.js) -->
+<dialog id="cloudDialog" class="dialog narrow cloud-dialog" aria-labelledby="cloudTitle">
+  <div class="dlg-head"><h3 id="cloudTitle">Set up syncing</h3><button type="button" class="btn icon-only ghost" data-cl="close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body" id="cloudBody"></div>
+  <div class="dlg-foot" id="cloudFoot"></div>
+</dialog>
+
+<!-- 0.0.1: Update now… (desktop app): what's new, then the download and the installer -->
+<dialog id="updDialog" class="dialog narrow upd-dialog" aria-labelledby="updTitle">
+  <div class="dlg-head"><h3 id="updTitle">Update</h3><button type="button" class="btn icon-only ghost" data-upd="close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body" id="updBody"></div>
+  <div class="dlg-foot"><div class="spacer"></div><button type="button" class="btn ghost" data-upd="close">Cancel</button><button type="button" class="btn primary" data-upd="go" id="updGo">Download and install</button></div>
+</dialog>
+
+<dialog id="wizDialog" class="dialog wiz-dialog" aria-labelledby="wizTitle">
+  <div class="wiz">
+    <nav class="wiz-side" aria-label="Steps"><h3 id="wizTitle">Set up syncing</h3><div id="wizSide"></div><p class="hint wiz-keep">Progress is kept: close it and come back any time.</p></nav>
+    <div class="wiz-main">
+      <button type="button" class="btn icon-only ghost wiz-x" onclick="this.closest('dialog').close()" title="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      <div class="wiz-body" id="wizBody"></div>
+      <div class="wiz-foot"><span class="hint" id="wizCount"></span><div class="spacer"></div><button type="button" class="btn" id="wizBack">Back</button><button type="button" class="btn primary" id="wizNext">Next</button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- 1.5.0 (second round): Set up streaming: where the stream goes, then its steps, each ticking itself off (js/app.js) -->
+<dialog id="streamHelpDialog" class="dialog wiz-dialog sh-dialog" aria-labelledby="shTitle">
+  <div class="wiz">
+    <div class="wiz-side sh-side"><h3 id="shTitle">Where does your stream go?</h3><div class="sh-choices" id="shChoices" role="radiogroup" aria-labelledby="shTitle"></div><p class="hint wiz-keep">Each choice shows only the steps it needs.</p></div>
+    <div class="wiz-main">
+      <button type="button" class="btn icon-only ghost wiz-x" onclick="this.closest('dialog').close()" title="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+      <div class="wiz-body" id="shSteps"></div>
+      <div class="wiz-foot"><span class="hint" id="shFootNote"></span><div class="spacer"></div><button type="button" class="btn" onclick="this.closest('dialog').close()">Close</button></div>
+    </div>
+  </div>
+</dialog>
+
+<input type="file" id="fileSongs" accept=".zip,.txt" multiple hidden>
+<input type="file" id="fileBible" accept=".xml,.gz" multiple hidden>
+<input type="file" id="fileFolder" webkitdirectory multiple hidden>
+<input type="file" id="fileSchedule" accept=".json" hidden>
+<input type="file" id="fileBackup" accept=".json" hidden>
+<input type="file" id="fileImpFiles" multiple hidden>
+<input type="file" id="fileImpFolder" webkitdirectory multiple hidden>
+<input type="file" id="fileSchedZip" accept=".zip" hidden>
+<input type="file" id="fileBg" accept="image/*,video/*,.mp4,.m4v,.webm,.mov" multiple hidden>
+<input type="file" id="fileCustomPic" accept="image/*" multiple hidden>
+<input type="file" id="fileCustomVideo" accept="video/*,.mp4,.m4v,.webm,.mov" hidden>
+
+<div class="drop-hint" id="dropHint">Drop song .txt / .zip files, a Bible .xml or background images to import</div>
+<div class="toasts" id="toasts"></div>
+
+<script src="js/zip.js"></script>
+<script src="js/bible.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/songimport.js"></script>
+<script src="js/store.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sitelib.js"></script>
+<script src="js/gdrive.js"></script>
+<script src="js/localdir.js"></script>
+<script src="js/output.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/stream.js"></script>
+<script src="js/cameras.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/remote-host.js"></script>
+<script src="bibles/kjv.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
