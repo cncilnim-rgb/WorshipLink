@@ -305,13 +305,26 @@
     if (!btn) return;
     const list = JOBS.filter(j => j.hidden && j.shown && j.state === 'run');
     btn.hidden = !list.length;
-    if (!list.length) { closeJobsMenu(); return; }
+    if (!list.length) { closeJobsMenu(); renderJobsButton.n = 0; return; }
+    // 1.0.0: while its list is closed, the button is redrawn once a second at most (every redraw of the top bar makes the
+    // browser look again at which of a long library's rows are on screen)
+    const now = Date.now(), menuShut = $('#jobsMenu').hidden;
+    if (menuShut && renderJobsButton.n === list.length && now - (renderJobsButton.t || 0) < 1000) {
+      if (!renderJobsButton.later) renderJobsButton.later = setTimeout(() => { renderJobsButton.later = 0; renderJobsButton(); }, 1000 - (now - renderJobsButton.t));
+      return;
+    }
+    renderJobsButton.t = now; renderJobsButton.n = list.length;
     const fs = list.map(jobOverall), known = fs.filter(f => f !== null);
     const pct = known.length ? Math.floor(known.reduce((a, b) => a + b, 0) / known.length * 100) : null;
-    $('#btnJobsText').textContent = `${list.length} ${list.length === 1 ? 'job' : 'jobs'}${pct !== null ? ' · ' : ''}`;
-    $('#btnJobsPct').textContent = pct !== null ? pct + '%' : '';
-    $('#btnJobsBar').style.width = (pct || 0) + '%';
-    btn.title = list.map(j => j.title).join(' · ') + ' — click for the list';
+    // written only when it changes, and the bar grows by a transform, not its width: with a job in this button (the
+    // weekly backup) the page was laid out and painted again 40 times a second, which slowed every click meanwhile
+    const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    put($('#btnJobsText'), `${list.length} ${list.length === 1 ? 'job' : 'jobs'}${pct !== null ? ' · ' : ''}`);
+    put($('#btnJobsPct'), pct !== null ? pct + '%' : '');
+    const bar = $('#btnJobsBar'), sx = `scaleX(${(pct || 0) / 100})`; if (bar.style.transform !== sx) bar.style.transform = sx;
+    const tip = list.map(j => j.title).join(' · ') + ' — click for the list'; if (btn.title !== tip) btn.title = tip;
+    const spin = btn.querySelector('.job-spin');   // (a step at each redraw: see css/app.css)
+    if (spin) { renderJobsButton.k = ((renderJobsButton.k || 0) + 1) % 8; spin.style.transform = `rotate(${renderJobsButton.k * 45}deg)`; }
     const menu = $('#jobsMenu');
     if (menu.hidden) return;
     $('#jobsList').innerHTML = list.map(j => {
@@ -5833,9 +5846,12 @@
   const mbText = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e7 ? Math.round(b / 1e6) + ' MB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
   // 1.5.0: the largest file the library on Cloudflare takes (videos; the database keeps files in pieces, and big
   // ones would soon fill its free 500 MB). Checked before a video is saved; the server refuses bigger ones too.
-  const CLOUD_MAX = 20e6, CLOUD_MAX_TEXT = Math.round(CLOUD_MAX / 1e6) + ' MB';   // (gdrive.js and _worker.js have the same)
+  // 1.0.0: 20 MB as Windows counts it (20 × 1024 × 1024 bytes; it was 20,000,000, so a file Windows showed as 19.5 MB was
+  // refused as "20 MB"), and the size of a file over it is said to two places when it is close
+  const CLOUD_MAX = 20 * 1048576, CLOUD_MAX_TEXT = Math.round(CLOUD_MAX / 1048576) + ' MB';   // (gdrive.js and _worker.js have the same)
+  const overText = n => { const v = n / 1048576; return (v < CLOUD_MAX / 1048576 + 0.05 ? v.toFixed(2) : v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' MB'; };
   const cloudBig = size => !!S.cloud && !offlineMode() && size > CLOUD_MAX;
-  const cloudBigMsg = (name, size) => `${name} is ${mbText(size)}: on Cloudflare a video can be up to ${CLOUD_MAX_TEXT}. Make it smaller (shorter, or saved at 720p) and add it again.`;
+  const cloudBigMsg = (name, size) => `${name} is ${overText(size)}: on Cloudflare a video can be up to ${CLOUD_MAX_TEXT}. Make it smaller (shorter, or saved at 720p) and add it again.`;
   // Videos too big for Cloudflare are left out, with a message (list: files, or items whose file is at .entry/.upload)
   function cloudFit(list, sizeOf, nameOf) {
     const big = list.filter(x => cloudBig(sizeOf(x)));
@@ -7604,7 +7620,7 @@
   }
   function openUpdateDialog(r) {
     if (!r || !r.version) return;
-    const d = desk(), mb = r.asset && r.asset.size ? ` (${mbText(r.asset.size)})` : '';
+    const d = desk(), mb = r.asset && r.asset.size ? ` (${fmtSize(r.asset.size)})` : '';   // (1.0.0: as the download's card counts it)
     const lines = updLines(r.notes).slice(0, 8), on = typeof OUTS !== 'undefined' && OUTS.some(isOpenFor);
     $('#updTitle').textContent = `Update to WorshipLink ${r.version}`;
     $('#updBody').innerHTML = (r.canInstall ? `<p>WorshipLink downloads the Windows installer from GitHub${mb}, closes, and the installer opens. <b>The library, settings and screens stay as they are.</b></p>`
@@ -8325,7 +8341,14 @@
       if (!S.redirected && await cloudDetect()) {   // 1.5.0: the library on Cloudflare (its saved copy first)
         // 0.0.1: what was read through the first library server on Cloudflare came back scrambled (D1 gives a stored file
         // back as an Array of numbers, which that server sent on as text): such a device reads the whole library again, once
-        if (lsGet('cm-cloud-read') !== '2') { await clearCaches(); lsSet('cm-cloud-read', '2'); keepNow(); }
+        // 1.0.0: only a device that really holds such copies (a song whose words are a row of numbers). Before, every
+        // device did this at its second start: one that then had no internet opened with an empty library.
+        if (lsGet('cm-cloud-read') !== '2') {
+          let scrambled = false;
+          try { scrambled = /"\d{1,3}(,\d{1,3}){12,}/.test(JSON.stringify(await CMStore.getKV('songcache', []))); } catch (e) { /* keep the copy */ }
+          if (scrambled) await clearCaches();
+          lsSet('cm-cloud-read', '2'); keepNow();
+        }
         await loadFromCaches();
       }
       else if (link || S.redirected || offlineMode()) {

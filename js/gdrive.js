@@ -172,7 +172,7 @@
   /* ---------- 1.5.0: the library on Cloudflare (the website's own database; no Google) ----------
      cloud = { site, token }: the website's address and this device's key (from the church password). Without a key
      the library is read-only (or closed, as the desktop app's Settings say). Files are saved in pieces of 1.9 MB. */
-  let cloud = null, crev = {}, crevs = null, crevsAt = 0; const CMAX = 20e6;
+  let cloud = null, crev = {}, crevs = null, crevsAt = 0; const CMAX = 20 * 1048576;   // (1.0.0: 20 MB as Windows counts it; app.js and _worker.js have the same)
   // 0.0.1: where the library is, for messages (they said Google Drive on Cloudflare too)
   const place = () => (cloud ? 'Cloudflare' : 'Google Drive');
   // Cloudflare's free plan answers 100,000 requests a day: a sync that finds nothing new costs one request (revs)
@@ -227,7 +227,7 @@
   // bytes (Uint8Array or Blob) into the library: one request, or pieces then one to finish; onPart(done, total) after each
   async function cput(target, key, name, data, onPart) {
     const size = sizeOf(data), base = `put?dir=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`;
-    if (size > CMAX) throw new CloudError(`${name.replace(/^c[a-z0-9]+-v[a-z0-9]+-/i, '')} is ${(size / 1e6).toFixed(0)} MB: on Cloudflare a file can be up to ${CMAX / 1e6} MB`, 413, { tooBig: true });
+    if (size > CMAX) throw new CloudError(`${name.replace(/^c[a-z0-9]+-v[a-z0-9]+-/i, '')} is ${(size / 1048576).toFixed(size < CMAX + 52429 ? 2 : 1)} MB: on Cloudflare a file can be up to ${CMAX / 1048576} MB`, 413, { tooBig: true });
     const send = (path, body) => cfetch(target.site, path, { method: 'POST', body }, target.token);
     if (size <= CPART) { const r = await send(base, data); if (onPart) onPart(size, size); return r; }
     const blob = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');

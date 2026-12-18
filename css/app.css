@@ -1399,7 +1399,12 @@ body.ui-standard .x-expert { display: none !important; }
 .job-sub { font-size: 13px; color: color-mix(in srgb, var(--text) 82%, var(--muted)); }
 .job-note { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .job-text { font-size: 13.5px; line-height: 1.5; }
-.job-spin { width: 20px; height: 20px; flex: none; animation: job-spin 1s linear infinite; }
+/* 1.0.0: the spinner in the top bar's button doesn't run by itself any more: it is turned a step each time the button is
+   redrawn (once a second at most, js/app.js renderJobsButton). While any animation ran, the browser worked out on every
+   frame which of the library's rows are on screen: with 3,000 songs each click took twice as long for as long as a job
+   (the weekly backup) was in that button. In a card, the spinner and the busy bar move in steps, by transforms. */
+.job-spin { width: 20px; height: 20px; flex: none; animation: job-spin 1s steps(12) infinite; will-change: transform; }
+.jobs-btn .job-spin { animation: none; }
 .job-spin circle { fill: none; stroke: var(--line); stroke-width: 2.4; }
 .job-spin path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
 @keyframes job-spin { to { transform: rotate(360deg); } }
@@ -1411,8 +1416,8 @@ body.ui-standard .x-expert { display: none !important; }
 .job-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .25s ease-out; }
 .job-bar.ok > i { background: var(--job-ok); }
 .job-bar.bad > i { background: var(--warn-edge); }
-.job-bar.busy > i { position: absolute; width: 32%; left: -32%; animation: job-busy 1.3s ease-in-out infinite; }
-@keyframes job-busy { to { left: 100%; } }
+.job-bar.busy > i { position: absolute; width: 32%; left: 0; transform: translateX(-100%); animation: job-busy 1.3s steps(26) infinite; will-change: transform; }
+@keyframes job-busy { to { transform: translateX(313%); } }   /* (1.0.0: a transform, not left: no layout on every frame) */
 .job-line { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin-top: 7px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .job-left { color: var(--muted); font-size: 12.5px; }
 .job-line .job-left { color: color-mix(in srgb, var(--text) 82%, var(--muted)); font-size: 13px; }
@@ -1432,7 +1437,7 @@ body.ui-standard .x-expert { display: none !important; }
 .job-steps .now .job-dot { border: 2px solid var(--accent); color: var(--accent); }
 .job-steps .next .job-dot { border: 2px solid var(--line); color: var(--muted); }
 .job-steps + .job-note { padding-top: 10px; border-top: 1px solid var(--line); }
-@media (prefers-reduced-motion: reduce) { .job-spin { animation-duration: 3s; } .job-bar.busy > i { animation-duration: 3s; } .job-bar > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .job-spin { animation-duration: 3s; } .job-bar.busy > i { animation-duration: 3s; } .job-bar > i { transition: none; } .jobs-bar > i { transition: none; } }
 @media (max-width: 760px) { .toast.job { width: 92vw; } }
 
 .jobs-wrap { position: relative; flex: none; display: flex; }
@@ -1443,7 +1448,7 @@ body.ui-standard .x-expert { display: none !important; }
 .topbar .jobs-btn .job-spin circle { stroke: color-mix(in srgb, var(--accent) 35%, var(--panel-2)); stroke-width: 2.6; }
 .topbar .jobs-btn .job-spin path { stroke-width: 2.6; }
 .jobs-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
-.jobs-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease-out; }
+.jobs-bar > i { display: block; height: 100%; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left center; will-change: transform; }   /* (1.0.0: a transform, and no transition: no layout or painting of the page while it grows) */
 .jobs-menu { position: absolute; right: 0; top: 42px; width: 420px; max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--panel-2); color: var(--text);
   border: 1px solid color-mix(in srgb, var(--line) 70%, var(--text) 12%); border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.55); z-index: 120; display: flex; flex-direction: column; }
 .jobs-menu[hidden] { display: none; }
@@ -1459,7 +1464,9 @@ body.ui-standard .x-expert { display: none !important; }
 :root[data-theme="light"] .jobs-menu, :root[data-theme="light"] .toast.job { box-shadow: 0 12px 36px rgba(15,23,42,.22); }
 @media (max-width: 760px) { .jobs-menu { position: fixed; top: 56px; left: 8px; right: 8px; width: auto; max-width: none; } }
 /* never over the slides: while Fullscreen here shows them (a phone mirrored to the TV has no real full screen) */
-body:has(#localOut:not([hidden])) .toast.job { display: none; }
+/* 1.0.0: by its place after #localOut, not body:has(…): that made the browser work out every element's style again on
+   each change to the page (with 3,000 songs, adding a song to the schedule took twice as long) */
+#localOut:not([hidden]) ~ #toasts .toast.job { display: none; }
 
 /* 1.5.0: the library on Cloudflare (Set up syncing's choice, setting up and joining, the password, Settings → Library) */
 .cloud-dialog { width: min(560px, 94vw); }

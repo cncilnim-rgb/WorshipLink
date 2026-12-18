@@ -12,13 +12,13 @@
    Without the password the library is read-only (mode "readonly", the default) or closed (mode "closed").
    Every answer is JSON, except a piece of a file (the bytes). Nothing here is sent to anyone but the asking device. */
 const PART = 1900000;
-const MAX_FILE = 20e6;
+const MAX_FILE = 20 * 1048576;   // 1.0.0: 20 MB as Windows counts it (it was 20,000,000 bytes)
 // 0.0.1: a new library opens with this password until the church chooses its own (Settings → Library → Change password…),
 // so the website or any computer can start; every signed-in device is told to change it meanwhile
 const DEFAULT_PW = '1234';   // the largest file the library takes (videos): 20 MB
 const DIRS = ['root', 'songs', 'bibles', 'schedules', 'backgrounds', 'custom', 'videos', 'templates', 'reports'];
 const KEEP_BIN_MS = 30 * 86400e3;
-const VERSION = '0.0.1';
+const VERSION = '1.0.0';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -159,7 +159,7 @@ async function api(req, env, url) {
   const now = Date.now();
   if (path === 'part' && req.method === 'POST') {   // one piece of a file being saved (put/commit makes it the file)
     const blob = q('blob'), i = +q('i');
-    if (!/^[0-9a-f]{32}$/.test(blob || '') || !(i >= 0 && i * PART < MAX_FILE)) return fail(i * PART >= MAX_FILE ? 413 : 400, i * PART >= MAX_FILE ? `Too big: a file can be up to ${MAX_FILE / 1e6} MB` : 'Bad piece');
+    if (!/^[0-9a-f]{32}$/.test(blob || '') || !(i >= 0 && i * PART < MAX_FILE)) return fail(i * PART >= MAX_FILE ? 413 : 400, i * PART >= MAX_FILE ? `Too big: a file can be up to ${MAX_FILE / 1048576} MB` : 'Bad piece');
     const data = new Uint8Array(await req.arrayBuffer());
     if (data.length > PART) return fail(413, 'Piece too big');
     await db.prepare('INSERT OR REPLACE INTO parts (blob, i, data) VALUES (?, ?, ?)').bind(blob, i, data).run();
@@ -177,7 +177,7 @@ async function api(req, env, url) {
       stmts.push(db.prepare('INSERT INTO parts (blob, i, data) VALUES (?, 0, ?)').bind(blob, data));
     } else {
       if (!/^[0-9a-f]{32}$/.test(blob)) return fail(400, 'Bad file');
-      if (size > MAX_FILE) { await db.prepare('DELETE FROM parts WHERE blob = ?').bind(blob).run(); return fail(413, `Too big: a file can be up to ${MAX_FILE / 1e6} MB`); }
+      if (size > MAX_FILE) { await db.prepare('DELETE FROM parts WHERE blob = ?').bind(blob).run(); return fail(413, `Too big: a file can be up to ${MAX_FILE / 1048576} MB`); }
       const c = await db.prepare('SELECT COUNT(*) AS n FROM parts WHERE blob = ?').bind(blob).first();
       if (c.n !== parts) return fail(409, 'Not every piece arrived: save again');
     }

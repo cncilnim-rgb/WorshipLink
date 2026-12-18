@@ -19,7 +19,7 @@ window.CM_CONFIG = Object.assign({
      own releases on GitHub (github.com/cncilnim-rgb/WorshipLink), where the desktop apps also take their updates.
      Only to send people somewhere else:
      - a GitHub repository, e.g. 'https://github.com/your-church/worshiplink': each computer then downloads its own
-       file (Windows, Mac or Linux) straight from the GitHub release named after the website's version (v0.0.1), or
+       file (Windows, Mac or Linux) straight from the GitHub release named after the website's version (v1.0.0), or
      - a Google Drive folder holding the desktop app files, shared as "Anyone with the link": the button opens it and
        names the file each computer needs.
      Setup Guide, step 4. */
