@@ -58,7 +58,7 @@
     schedTarget: null,          // uid of the section that new items are added to
     schedKnown: null,           // ids of the schedules this device has seen (to point out new ones)
     customs: new Map(), customCache: {},   // custom presentations (announcements): id -> { id, title, slides, file, mtime }
-    videoURLs: new Map(), videoBusy: false, videoMuted: false, videoTick: 0,   // videos kept on this device: name -> blob: address
+    videoURLs: new Map(), videoBusy: false, videoMuted: false, videoTick: 0, videoGoneTold: new Set(),   // videos kept on this device: name -> blob: address
     backgrounds: new Map(),     // name -> { id, data (data URL), mtime }
     // Function tab (17.5), this computer only: a message along the bottom of the slide, and a countdown for the stage window
     // 1.4.2: stageMsg — the Stage's own message (the Stage window and the Stage screens), apart from the Main Screen's
@@ -3219,7 +3219,7 @@
     }
     if (videos.length) {
       const have = new Set((await LIB().listVideos()).map(x => x.name));
-      const todo = cloudFit(videos.filter(f => !have.has(f.name)), f => f.size, f => f.name);   // 1.5.0: (Cloudflare: CLOUD_MAX at most)
+      const todo = cloudFit(videos.filter(f => !have.has(f.name)), f => f.size, f => videoLabel(f.name));   // (0.0.1: its name as people know it)   // 1.5.0: (Cloudflare: CLOUD_MAX at most)
       // 1.5.0: a progress card (or the bigger job's): the video, and MB of all of them; Cancel leaves the rest out
       const parent = opts && opts.job, totalBytes = todo.reduce((a, f) => a + f.size, 0);
       const job = !todo.length ? null : parent || startJob({ title: `${offlineMode() ? 'Saving' : 'Uploading'} ${todo.length === 1 ? 'a video' : todo.length + ' videos'} ${libTo()}`, label: 'Video upload', cancel: true });
@@ -4155,6 +4155,17 @@
     const old = S.videoURLs.get(name);
     if (old) { S.videoURLs.delete(name); setTimeout(() => URL.revokeObjectURL(old), 60000); }   // later: it may still be on screen
   }
+  // 0.0.1: a presentation's video that isn't in the library at all: named, with what to do (once per session each)
+  // (a library switch clears this computer's copies, so a video left out of Cloudflare stops playing here too)
+  function videoGoneMsg(names) {
+    const one = names.length === 1, list = names.map(n => `“${videoLabel(n)}”`).join(', ');
+    const titles = [...new Set([...S.customs.values()].filter(c => c.slides.some(sl => sl.layout === 'video' && names.includes(sl.video))).map(c => `“${c.title || 'Presentation'}”`))];
+    const pres = titles.length ? ` in ${titles.length === 1 ? 'the presentation' : 'the presentations'} ${titles.join(', ')}` : '';
+    const where = S.cloud ? 'on Cloudflare' : libIn(), open = titles.length > 1 ? 'each presentation' : 'the presentation';
+    return `${one ? 'The video' : 'The videos'} ${list}${pres} ${one ? 'isn’t' : 'aren’t'} in the library ${where}, so ${one ? 'it' : 'they'} can’t play. ` +
+      (S.cloud ? `On Cloudflare a video can be ${CLOUD_MAX_TEXT} at most, and bigger ones were left out when the library was copied in. Make ${one ? 'it' : 'them'} smaller (shorter, or saved at 720p), then open ${open} and use Change video… on the slide.`
+        : `Open ${open} and use Change video… on the slide to add ${one ? 'it' : 'them'} again.`);
+  }
   // Downloads, one at a time in the background, the videos the presentations use that this device doesn't have yet;
   // drops the copies no presentation uses any more.
   async function syncVideos(local) {
@@ -4164,17 +4175,23 @@
     try {
       const want = usedVideos(), missing = [...want].filter(n => !S.videoURLs.has(n));
       let i = 0, got = 0;
+      const gone = [];   // 0.0.1: not in the library at all (on Cloudflare: most likely left out for being over 20 MB)
       for (const n of missing) {
         if (!local) syncProgress('videos', i, missing.length);
         toast(local ? `Loading video ${++i} of ${missing.length} from the library folder…` : `Downloading video ${++i} of ${missing.length} from ${libWord()}…`, '', 'viddl', 600000);
         try { await cacheVideo(n, await LIB().readVideo(n)); got++; applyCustoms(true); }
         catch (e) {
           if (e.name === 'OfflineError' || e.name === 'AuthError') break;
+          if (e.missing) { gone.push(n); continue; }
           toast(`A video could not be downloaded (${e.message})`, 'warn', 'viddlerr', 7000);
         }
       }
-      if (missing.length) toast(got === missing.length ? 'Videos downloaded — they play on this computer now, also offline.' : `${got} of ${missing.length} videos downloaded; the rest are tried again later.`, '', 'viddl', 5000);
-      if (!local && missing.length && !S.folderBusy) syncFinished(got === missing.length);   // 1.0.0: the status in the library button
+      const tried = missing.length - gone.length;
+      if (tried) toast(got === tried ? 'Videos downloaded — they play on this computer now, also offline.' : `${got} of ${tried} videos downloaded; the rest are tried again later.`, got === tried ? '' : 'warn', 'viddl', 7000);
+      else { const t = document.querySelector('.toast[data-key="viddl"]'); if (t) t.remove(); }   // (only missing ones: no progress left to show)
+      const untold = gone.filter(n => !S.videoGoneTold.has(n));
+      if (untold.length) { untold.forEach(n => S.videoGoneTold.add(n)); toast(videoGoneMsg(untold), 'warn', 'viddlgone', 30000); }
+      if (!local && missing.length && !S.folderBusy) syncFinished(got === tried);   // 1.0.0: the status in the library button
       for (const n of [...S.videoURLs.keys()]) if (!want.has(n)) await forgetVideo(n);
     } finally { S.videoBusy = false; }
   }
@@ -4277,7 +4294,9 @@
           ${L === 'video' ? `<div class="cs-pic">
             <button type="button" class="btn sm" data-vid><svg class="ic"><use href="#i-video"/></svg>${sl.video || sl.upload ? 'Change video…' : 'Choose video…'}</button>
             ${sl.upload ? `<span class="hint">${esc(sl.upload.name)} · ${fmtSize(sl.upload.size)}${sl.duration ? ' · ' + fmtTime(sl.duration) : ''} · uploaded when you save</span>`
-              : sl.video ? `<span class="hint">${S.videoURLs.has(sl.video) ? 'On this computer' : 'Not downloaded to this computer yet'}</span>` : '<span class="hint warn">No video yet</span>'}
+              : sl.video ? (S.videoURLs.has(sl.video) || !S.videoGoneTold.has(sl.video) ? `<span class="hint">${S.videoURLs.has(sl.video) ? 'On this computer' : 'Not downloaded to this computer yet'}</span>`
+                : `<span class="hint warn">${S.cloud ? `Missing from the library on Cloudflare (a video can be ${CLOUD_MAX_TEXT} at most there): Change video… and pick a smaller one` : 'Missing from the library: Change video… and pick it again'}</span>`)   // 0.0.1
+              : '<span class="hint warn">No video yet</span>'}
           </div>
           <div class="cs-opts">
             <label class="check"><input type="checkbox" data-f="loop"${sl.loop ? ' checked' : ''}> Play again and again (loop)</label>

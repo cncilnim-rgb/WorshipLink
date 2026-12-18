@@ -236,7 +236,7 @@ The library can live on the church website itself, in the church's own Cloudflar
 
 **From Google Drive:** **Settings → Library → Move to Cloudflare…** copies the whole library across once; then every computer joins with the website name and password. Back to Google Drive: **Set up syncing… → Google Drive** (the library on Cloudflare stays as it is).
 
-**Limits.** A video (moving background, or a video on a presentation slide) can be up to **20 MB** on Cloudflare — a 20–30 second loop in 1080p, or about a minute in 720p; a bigger one is refused before anything is sent, with a message. The library can be up to 500 MB. Cloudflare's free plan answers 100,000 requests a day; a device that is open uses about 300 an hour (one request a minute when nothing changed, and the open schedule every 15 seconds).
+**Limits.** A video (moving background, or a video on a presentation slide) can be up to **20 MB** on Cloudflare — a 20–30 second loop in 1080p, or about a minute in 720p; a bigger one is refused before anything is sent, with a message. When a library is copied in, bigger videos are left out and named; a presentation whose video was left out can't play it on any device (a computer that joins or moves to Cloudflare loses its copy too), and the app says so once, naming the video and the presentation. Make the video smaller, then open the presentation and use **Change video…** on the slide; copying the library in again won't bring it in. The library can be up to 500 MB. Cloudflare's free plan answers 100,000 requests a day; a device that is open uses about 300 an hour (one request a minute when nothing changed, and the open schedule every 15 seconds).
 
 ## 4. The desktop app (Windows, Mac, Linux)
 
@@ -1004,6 +1004,7 @@ The church name, logo, CCLI licence number, slide style, the Bible table's ticks
 | **"The website is there, but its library database isn't linked yet"** | The D1 database `worshiplink`, linked as `LIBRARY`, then the website uploaded again (section 3, *The library on Cloudflare*, steps 2 and 3). |
 | **"This device needs the church password again"** | It was removed in Settings → Library, or the password changed: click **Read-only · Enter password** at the top. |
 | **"… is 25 MB: on Cloudflare a video can be up to 20 MB"** | Make the video smaller (shorter, or saved at 720p, for example with HandBrake) and add it again. |
+| **"The video “…” in the presentation “…” isn't in the library on Cloudflare"** | It was over 20 MB, so it was left out when the library was copied into Cloudflare, and no device can play it (a computer that joined or moved to Cloudflare loses its copy too). Make it smaller (for example HandBrake: the preset *Fast 720p30*, then *Avg Bitrate* 2000 kbps on the Video tab: about 16 MB a minute), then open the presentation and use **Change video…** on the slide. Copying the library in again won't help: it is left out again. |
 | **The Delete button stays grey** | Type the word **Delete** in the box first (capitals don't matter). |
 | **The top left shows WorshipLink instead of the church logo** | Pick the logo once in **Settings → Church info** (since 1.0.0 no logo comes with the app). |
 | **"The Google client ID is not set yet"** (website) | Fill in `googleClientId` in `js/config.js` and upload the website (section 2). |

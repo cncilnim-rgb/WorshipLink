@@ -781,7 +781,7 @@
     const key = dir || 'videos';
     if (!index[key].has(name)) await listDir(key);
     const e = index[key].get(name);
-    if (!e) throw new Error(`Video not found in ${place()}`);
+    if (!e) { const err = new Error(`Video not found in ${place()}`); err.missing = true; throw err; }   // 0.0.1: the app names it and says why
     return fetchBlob(key, name, e);
   }
   async function writeVideo(name, blob, onProgress, dir) {
