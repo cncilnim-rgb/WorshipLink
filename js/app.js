@@ -1899,10 +1899,13 @@
       <span class="muted">Files named “Title -by- Artist.txt” with [Verse] / [Chorus] sections.</span></div>`;
   }
 
-  // 17.5.2: a long list shows its first rows at once and gets the rest a moment later, so typing in the search stays quick
-  // (a new search, or anything else drawn here, stops what was still to come).
+  // 17.5.2: a long list shows its first rows at once, so typing in the search stays quick.
+  // 1.0.1: the rest is drawn as it is scrolled to (150 rows at a time), not all of it a moment later: a library of
+  // 3,000 songs no longer puts 3,000 rows in the page at every start and at every key typed. A spacer under the rows
+  // drawn keeps the scroll bar as long as the whole list. Drawn again for the same search (a song saved, a sync), the
+  // list stays where it was scrolled to; a new search starts at the top.
   const SONG_FIRST = 60, SONG_MORE = 150;
-  let songGen = 0;
+  let songGen = 0, songMore = null, songKey = null, songTop = 0, songRowH = 39;   // (songTop: how far the list is scrolled, kept by its scroll event so drawing never has to ask the page)
   function renderSongs() {
     if (!S.preview && $('#firstRun')) setTimeout(() => { if (!S.preview && $('#firstRun')) renderPreview(); }, 0);   // 1.5.0 (second round): its counts
     const gen = ++songGen;
@@ -1910,12 +1913,15 @@
     const list = searchSongs(q, scope);
     $('#songCount').textContent = S.songs.length || '';
     const box = $('#songList');
+    const key = scope + '\n' + q, keep = key === songKey ? songTop : 0;
+    songKey = key; songMore = null;
+    const place = () => { if (keep > 0) box.scrollTop = keep; else if (songTop > 0) box.scrollTop = 0; songTop = keep; };
     // While searching the words, the third column shows the line that matched instead of the first line.
     const words = !!q && scope !== 'title';
     $('#songCol3').textContent = words ? 'Matching line' : 'First line';
     box.classList.toggle('lyrics', words);
-    if (!S.songs.length) { box.innerHTML = emptySongsHTML(); return; }
-    if (!list.length) { box.innerHTML = `<div class="empty">No songs match${scope === 'title' ? ' in the titles' : scope === 'lyrics' ? ' in the lyrics' : ''}.</div>`; return; }
+    if (!S.songs.length) { box.innerHTML = emptySongsHTML(); songTop = 0; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">No songs match${scope === 'title' ? ' in the titles' : scope === 'lyrics' ? ' in the lyrics' : ''}.</div>`; songTop = 0; return; }
     const sel = S.preview && S.preview.item.type === 'song' ? S.preview.item.songId : null;
     const mark = termMarker(q), terms = searchTerms(q.toLowerCase());
     const row = s => {
@@ -1926,15 +1932,37 @@
         <span class="t" data-artist="${esc(s.artist || '')}">${scope !== 'lyrics' && q ? mark(s.title) : esc(s.title)}</span><span class="a">${esc(s.artist || '')}</span><span class="f">${third}</span>
         <span class="acts"><button class="mini" data-add="${s.id}" title="Add to schedule"><svg class="ic"><use href="#i-plus"/></svg></button></span></div>`;
     };
-    box.innerHTML = list.slice(0, SONG_FIRST).map(row).join('');
-    let at = SONG_FIRST;
-    const more = () => {
-      if (gen !== songGen) return;   // a newer list was drawn meanwhile
-      box.insertAdjacentHTML('beforeend', list.slice(at, at + SONG_MORE).map(row).join(''));
-      at += SONG_MORE;
-      if (at < list.length) setTimeout(more, 0);
+    // as far as it was scrolled (a row is never lower than about 30 px), in whole steps
+    let at = Math.min(list.length, SONG_FIRST + (keep > 0 ? Math.ceil((keep + box.clientHeight) / 30 / SONG_MORE) * SONG_MORE : 0));
+    box.innerHTML = list.slice(0, at).map(row).join('');
+    if (at >= list.length) { place(); return; }
+    const pad = document.createElement('div'); pad.className = 'song-pad'; pad.setAttribute('aria-hidden', 'true');
+    pad.style.height = Math.round((list.length - at) * songRowH) + 'px';   // the rows still to come, at the height rows had last time
+    box.appendChild(pad);
+    // … and at the height of the rows drawn now, once the page has laid them out
+    const size = () => { const h = at ? (pad.offsetTop - box.firstElementChild.offsetTop) / at : 0; if (h > 8) songRowH = h; pad.style.height = Math.round((list.length - at) * songRowH) + 'px'; };
+    const more = songMore = () => {
+      if (gen !== songGen || !pad.isConnected || !box.clientHeight) return;   // (a hidden tab draws nothing: switchTab asks again)
+      size();
+      let turns = 0;
+      while (at < list.length && pad.offsetTop - box.firstElementChild.offsetTop < box.scrollTop + box.clientHeight + 900 && turns++ < 400) {
+        pad.insertAdjacentHTML('beforebegin', list.slice(at, at + SONG_MORE).map(row).join(''));
+        at = Math.min(list.length, at + SONG_MORE);
+        if (at >= list.length) { pad.remove(); if (songMore === more) songMore = null; return; }
+        size();
+      }
     };
-    if (at < list.length) requestAnimationFrame(() => setTimeout(more, 0));   // once the first rows are on the screen
+    place();
+    // scrolled: the rows there are needed now; otherwise the first 60 cover the view, and it is measured at the next
+    // frame (asking the page for sizes here would make it lay everything out in the middle of a start or a sync)
+    if (keep > 0) more(); else requestAnimationFrame(more);
+  }
+  // more rows as the list is scrolled, made taller, or shown again
+  function songListInit() {
+    const box = $('#songList'), more = () => { if (songMore) songMore(); };
+    box.addEventListener('scroll', () => { songTop = box.scrollTop; more(); }, { passive: true });
+    window.addEventListener('resize', more);
+    if (window.ResizeObserver) new ResizeObserver(more).observe(box);
   }
 
   async function saveSong(song) {
@@ -4715,6 +4743,7 @@
     S.tab = t;
     $$('.lib-tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     $('#tab-songs').hidden = t !== 'songs';
+    if (t === 'songs' && songMore) requestAnimationFrame(() => { if (songMore) songMore(); });   // 1.0.1: rows it could not draw while hidden
     $('#tab-bible').hidden = t !== 'bible';
     $('#tab-bg').hidden = t !== 'bg';
     $('#tab-custom').hidden = t !== 'custom';
@@ -5366,6 +5395,7 @@
     $('#songNew').onclick = () => { if (canEdit()) openSongEditor(null); };
     $('#songExport').onclick = exportSongs;
     const songList = $('#songList');
+    songListInit();
     songList.addEventListener('click', e => {
       if (e.target.closest('[data-act="import"]')) { $('#songImport').click(); return; }
       if (e.target.closest('[data-act="libimport"]')) { openFolderImport(); return; }
@@ -5835,6 +5865,18 @@
   function cloudKeep(c) { lsSet(CLOUD_KEY, c ? JSON.stringify({ site: c.site, token: c.remember === false ? '' : c.token || '', device: c.device || '', remember: c.remember !== false }) : ''); keepNow(); }
   // The desktop app: written to disk now (Chromium may otherwise wait a minute; a computer turned off would forget)
   function keepNow() { if (desk() && desk().flushStorage) desk().flushStorage().catch(() => {}); }
+  // 1.0.1 (desktop app): everything kept in this computer's own storage — the colours, which screen shows what, the
+  // slide shape, Connect's code, the Notes' height — is written to disk half a second after it changes. Chromium writes
+  // it when it sees fit (that can be a minute away): a setting changed just before the computer was switched off, or the
+  // app was ended by the system, was forgotten. (Found by the upgrade test from 1.0.0: the colours chosen seconds before.)
+  if (desk() && desk().flushStorage) {
+    let soon = 0;
+    const later = () => { clearTimeout(soon); soon = setTimeout(keepNow, 500); };
+    ['setItem', 'removeItem', 'clear'].forEach(m => {
+      const was = Storage.prototype[m];
+      Storage.prototype[m] = function () { const r = was.apply(this, arguments); try { if (this === window.localStorage) later(); } catch (e) { /* ignore */ } return r; };
+    });
+  }
   function cloudDevice() {
     const ua = navigator.userAgent;
     const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android'
@@ -7575,7 +7617,9 @@
      and the installer opens. Mac and Linux: the file opens in the browser. Nothing is installed without a click. */
   const UPD_LATER = 'cm-update-later', UPD_AUTO = 'cm-update-auto';
   // the release notes' lines, without their headings (## What's new) and Markdown marks
-  const updLines = t => String(t || '').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).map(l => l.replace(/^\s*([-*•]|\d+\.)\s*/, '').replace(/\*\*|__|`/g, '').trim()).filter(Boolean);
+  // 1.0.1: a list mark is only one when a space follows it. A line that began in bold kept a star ("*1.0.0 is the first…" in the
+  // update bar), and one that began with a version lost its first number ("1.0.1 is…" became "0.1 is…").
+  const updLines = t => String(t || '').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).map(l => l.replace(/^\s*([-*•]|\d+\.)\s+/, '').replace(/\*\*|__|`/g, '').trim()).filter(Boolean);
   async function checkGitHubUpdate(manual) {
     const d = desk();
     if (!d || !d.update) return false;
@@ -7614,7 +7658,7 @@
       ${sv ? `<p class="hint${svOld ? ' warn' : ''}">The church website has WorshipLink ${esc(sv)}${svOld ? ': older than this computer. Update it: <button type="button" class="fr-link" data-upd="sitezip">Save the website zip</button> and upload it to Cloudflare (or Sync fork on GitHub).' : '.'}</p>` : ''}
       <div class="btn-row">${newer ? '<button type="button" class="btn sm primary" data-upd="now">Update now…</button>' : ''}<button type="button" class="btn sm" data-upd="check"${repo && !S.updBusy ? '' : ' disabled'}>Check now</button></div>
       <label class="check"><input type="checkbox" id="updAuto"${lsGet(UPD_AUTO) === 'off' ? '' : ' checked'}> Check for updates when WorshipLink opens</label>
-      ${repo ? `<p class="hint">From <b>github.com/${esc(repo)}</b> → Releases: the latest release, its tag the version (for example v1.0.0), with this computer's installer in it.</p>`
+      ${repo ? `<p class="hint">From <b>github.com/${esc(repo)}</b> → Releases: the latest release, named after the version (for example 1.0.1 or v1.0.1), with this computer's installer in it.</p>`
         : '<p class="hint">No GitHub repository is set for updates yet. Paste the address of the WorshipLink repository (its releases hold the installers):</p>'}
       <div class="upd-repo${repo ? ' x-expert' : ''}"><input id="updRepo" type="text" placeholder="github.com/yourname/worshiplink" autocomplete="off" spellcheck="false" value="${esc(repo)}"><button type="button" class="btn sm" data-upd="repo">Save</button></div>`;
   }
@@ -7741,7 +7785,7 @@
   const DESKTOP_REPO = 'https://github.com/cncilnim-rgb/WorshipLink';
   const deskLink = () => cleanLink((window.CM_CONFIG || {}).desktopLink) || cleanLink(S.settings.desktopLink) || DESKTOP_REPO;
   /* 1.4.2: desktopLink can be a GitHub repository (github.com/owner/name): each computer then downloads its own file
-     straight from the release named after this website's version (tag v1.5.0) — the desktop app of the same version.
+     straight from the release named after this website's version (tag v1.0.1 or, since 1.0.1, 1.0.1 without the v) — the desktop app of the same version.
      GitHub is asked once which files that release has; when it has no such release (or not this computer's file),
      the button opens the releases page instead. If GitHub can't be asked (offline, or its limit of 60 questions an
      hour for one network), the files' usual links are used. */
@@ -7767,20 +7811,29 @@
     let label = !link ? '' : /\/folders\//.test(link) ? 'Open download folder' : 'Open download link', url = null, note = '';
     deskTarget = link;
     if (gh) {
-      const base = `https://github.com/${gh.owner}/${gh.repo}/releases`, tag = 'v' + v;
-      const rel = await ghRelease(gh, tag);
+      const base = `https://github.com/${gh.owner}/${gh.repo}/releases`;
+      // 1.0.1: a release named 1.0.1 is found as well as v1.0.1 (the desktop app's own update check always took either;
+      // this window only looked for the "v", and told a church whose release had no "v" that it wasn't on GitHub yet)
+      let tag = 'v' + v, rel = await ghRelease(gh, tag), unsure = false;
+      if (rel && !rel.found && v) {
+        const plain = await ghRelease(gh, v);
+        if (plain && plain.found) { rel = plain; tag = v; } else if (!plain) unsure = true;
+      }
       const mine = comp.os === 'windows' ? F.windows : comp.os === 'linux' ? F.linux : comp.os === 'mac' && comp.chip ? F[comp.chip] : '';
       if (rel && !rel.found) {
         label = 'Open GitHub releases'; deskTarget = base;
-        note = `Version ${esc(v)} isn’t on GitHub yet (no release named <b>${esc(tag)}</b> in ${esc(gh.owner + '/' + gh.repo)}): the button opens the releases page. `;
+        note = unsure ? `GitHub couldn’t be asked about version ${esc(v)} just now: the button opens the releases page. `
+          : `Version ${esc(v)} isn’t on GitHub yet (no release named <b>${esc(v)}</b> or <b>v${esc(v)}</b> in ${esc(gh.owner + '/' + gh.repo)}): the button opens the releases page. `;
       } else {
-        // the release's own list (GitHub said), or the usual link of each file (GitHub couldn't be asked)
-        url = rel ? f => (rel.assets.find(a => a.name === f) || {}).url || '' : f => `${base}/download/${tag}/${f}`;
+        // the release's own list (GitHub said), or the newest release's link of each file (GitHub couldn't be asked:
+        // 1.0.1, that link works whatever the release is named; it was the "v" name's link)
+        url = rel ? f => (rel.assets.find(a => a.name === f) || {}).url || '' : f => `${base}/latest/download/${f}`;
+        if (!rel) tag = '';
         const mineUrl = mine && url(mine);
         label = mineUrl ? (comp.os === 'windows' ? 'Download for Windows' : comp.os === 'linux' ? 'Download for Linux' : comp.chip === 'apple' ? 'Download for Mac (Apple chip)' : 'Download for Mac (Intel)')
           : 'Open the download page';
-        deskTarget = mineUrl || `${base}/tag/${tag}`;
-        note = `From GitHub: <b>${esc(gh.owner + '/' + gh.repo)}</b>, release ${esc(tag)}. `;
+        deskTarget = mineUrl || (tag ? `${base}/tag/${tag}` : `${base}/latest`);
+        note = `From GitHub: <b>${esc(gh.owner + '/' + gh.repo)}</b>, ${tag ? 'release ' + esc(tag) : 'the newest release'}. `;
       }
     }
     const steps = deskSteps(comp, label, url);

@@ -177,14 +177,14 @@
   const place = () => (cloud ? 'Cloudflare' : 'Google Drive');
   // Cloudflare's free plan answers 100,000 requests a day: a sync that finds nothing new costs one request (revs)
   async function cloudRevs() {
-    if (!crevs || Date.now() - crevsAt > 3000) { crevs = (await capi('revs')).revs || {}; crevsAt = Date.now(); }
+    if (!crevs || Date.now() - crevsAt > 3000) { const r = await capi('revs'); canBulk(r); crevs = r.revs || {}; crevsAt = Date.now(); }
     return crevs;
   }
   const CPART = 1900000;
   class CloudError extends Error { constructor(m, status, more) { super(m); this.name = 'CloudError'; this.status = status; Object.assign(this, more || {}); } }
   function setCloud(c) {
     cloud = c && c.site ? { site: String(c.site).replace(/\/+$/, ''), token: c.token || '' } : null;
-    crev = {}; crevs = null; ids = null; email = cloud ? cloud.site.replace(/^https?:\/\//, '') : email;
+    crev = {}; crevs = null; ids = null; cbulk = 0; csize.clear(); email = cloud ? cloud.site.replace(/^https?:\/\//, '') : email;
     Object.values(index).forEach(m => m.clear());
   }
   const siteUrl = s => { s = String(s || '').trim().replace(/\/+$/, ''); if (!s) return ''; return /^https?:\/\//i.test(s) ? s : 'https://' + s; };
@@ -215,7 +215,53 @@
     return cfetch(cloud.site, path, opts, cloud.token, raw);
   };
   const cjson = (path, obj) => capi(path, { method: 'POST', body: JSON.stringify(obj || {}), json: true });
-  async function cdownload(id) {
+  // 1.0.1: small one-piece files asked for at about the same moment are read in one request, up to 40 at a time, when
+  // the website says it can (its list and revs answers carry "bulk": a 1.0.0 website doesn't, and is read file by file
+  // as before). A new phone's first look at 400 songs was 400 requests; it is about a dozen.
+  let cbulk = 0, cq = [], cqTimer = 0; const csize = new Map(), CB_FILE = 131072, CB_BYTES = 786432;
+  const canBulk = r => { if (r && r.bulk !== undefined) cbulk = Math.max(0, Math.min(60, Math.floor(+r.bulk) || 0)); };
+  function cdownload(id) {
+    const [blob, n] = String(id).split('.'), size = csize.get(blob);
+    if (!cbulk || (+n || 1) !== 1 || !(size > 0) || size > CB_FILE) return cdownloadOne(id);
+    return new Promise((resolve, reject) => {
+      cq.push({ id, blob, size, resolve, reject });
+      if (cq.length >= cbulk) { clearTimeout(cqTimer); cqTimer = 0; cflush(); }
+      else if (!cqTimer) cqTimer = setTimeout(() => { cqTimer = 0; cflush(); }, 8);
+    });
+  }
+  function cflush() {
+    while (cq.length) {
+      const batch = []; let bytes = 0;
+      while (cq.length && batch.length < Math.max(2, cbulk) && (!batch.length || bytes + cq[0].size <= CB_BYTES)) { bytes += cq[0].size; batch.push(cq.shift()); }
+      cbatch(batch);
+    }
+  }
+  async function cbatch(batch) {
+    const alone = w => cdownloadOne(w.id).then(w.resolve, w.reject);
+    const blobs = [...new Set(batch.map(w => w.blob))];
+    if (blobs.length < 2 || !cbulk) { batch.forEach(alone); return; }
+    const got = new Map();
+    try {
+      const buf = await capi('files?blobs=' + blobs.join(','), null, true);
+      const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      for (let o = 0; o < buf.length;) {
+        const k = buf[o++]; if (o + k + 4 > buf.length) throw new Error('cut short');
+        const name = String.fromCharCode.apply(null, buf.subarray(o, o + k)); o += k;
+        const len = view.getUint32(o); o += 4; if (o + len > buf.length) throw new Error('cut short');
+        got.set(name, buf.slice(o, o + len)); o += len;
+      }
+    } catch (e) {
+      if (e.name === 'AuthError' || e.name === 'OfflineError') { batch.forEach(w => w.reject(e)); return; }
+      cbulk = 0; got.clear();   // this website can't after all: file by file from here on
+    }
+    const given = new Set();
+    for (const w of batch) {
+      const b = got.get(w.blob);
+      if (!b || b.length !== w.size) alone(w);   // not in the answer (gone, or not a small one-piece file): asked for by itself, which says why
+      else { w.resolve(given.has(w.blob) ? b.slice() : b); given.add(w.blob); }
+    }
+  }
+  async function cdownloadOne(id) {
     const [blob, n] = String(id).split('.');
     const bufs = [];
     for (let i = 0; i < (+n || 1); i++) bufs.push(await capi(`file?blob=${blob}&i=${i}`, null, true));
@@ -396,9 +442,10 @@
       const known = crev[key] !== undefined && index[key];
       if (known && ((await cloudRevs())[key] || 0) === crev[key]) return index[key];
       const r = await capi(`list?dir=${key}` + (known ? `&since=${crev[key]}` : ''));
+      canBulk(r);
       if (!r.same) {
         const map = new Map();
-        for (const f of r.files) map.set(f.name, { id: f.blob + '.' + f.parts, mtime: f.mtime, size: f.size });
+        for (const f of r.files) { map.set(f.name, { id: f.blob + '.' + f.parts, mtime: f.mtime, size: f.size }); if (+f.parts === 1) csize.set(f.blob, f.size); }
         index[key] = map;
       }
       crev[key] = r.rev;
@@ -605,7 +652,7 @@
     }
     let done = 0;
     tell('songs', 0, todo.length);
-    await pool(todo, 8, async ([name, e]) => {
+    await pool(todo, cloud && cbulk ? cbulk : 8, async ([name, e]) => {   // (1.0.1: Cloudflare gives 40 songs in one answer)
       const song = CMSongs.fromFile(name, CMZip.decodeText(await fetchBytes('songs', name, e)));
       song.id = songId(name); song.file = name; song.mtime = e.mtime;
       newCache.set(name, { mtime: e.mtime, size: e.size, song });

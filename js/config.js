@@ -23,7 +23,7 @@ window.CM_CONFIG = Object.assign({
      - a Google Drive folder holding the desktop app files, shared as "Anyone with the link": the button opens it and
        names the file each computer needs.
      Setup Guide, step 4. */
-  desktopLink: 'https://github.com/cncilnim-rgb/WorshipLink',
+  desktopLink: '',
 
   /* Phone remote, TV screens and the lower third over the internet: the service that introduces the devices to
      each other (the slides then go straight between them). On the church Wi-Fi the desktop app needs none of this.

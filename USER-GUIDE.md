@@ -1,4 +1,4 @@
-# WorshipLink — User Guide (version 1.0.0)
+# WorshipLink — User Guide (version 1.0.1)
 
 A worship presentation app for songs and scripture, in the spirit of EasyWorship, ProPresenter and FreeShow.
 
@@ -58,14 +58,14 @@ The library — songs, Bibles, backgrounds (pictures and moving backgrounds), sc
         └── each device keeps a saved copy of the whole library: it presents without internet (read-only)
 ```
 
-**What you received** (WorshipLink 1.0.0)
+**What you received** (WorshipLink 1.0.1)
 
 | Folder | What it is |
 |---|---|
 | `Web/church-app/` | The website, for the optional syncing (Setup Guide). `js/config.js` holds your Google settings; it comes empty. |
-| `Windows Desktop/` | Desktop app for Windows 10 / 11 (64-bit): `WorshipLink-Setup-1.0.0.exe`, the setup program |
-| `Linux Desktop/` | Desktop app for Linux (64-bit) with `.deb` packages (Ubuntu, Linux Mint, Debian…): `worshiplink_1.0.0_amd64.deb` |
-| `Apple Desktop/` | Desktop app for Mac: `WorshipLink-1.0.0-Mac-Apple-chip.dmg` for M1 and later, `WorshipLink-1.0.0-Mac-Intel.dmg` for Intel Macs |
+| `Windows Desktop/` | Desktop app for Windows 10 / 11 (64-bit): `WorshipLink-Setup-1.0.1.exe`, the setup program |
+| `Linux Desktop/` | Desktop app for Linux (64-bit) with `.deb` packages (Ubuntu, Linux Mint, Debian…): `worshiplink_1.0.1_amd64.deb` |
+| `Apple Desktop/` | Desktop app for Mac: `WorshipLink-1.0.1-Mac-Apple-chip.dmg` for M1 and later, `WorshipLink-1.0.1-Mac-Intel.dmg` for Intel Macs |
 | `Starter Library/` | *WorshipLink Starter Library*: 8 public-domain hymns and two public-domain Bibles (Young's Literal Translation, Ang Dating Biblia 1905) to import with **Import a library folder…** (section 5). KJV is built into the app. |
 | `Developer/` | The source code (website and Electron desktop project, with `DEVELOPER-GUIDE.md`) and the automated tests |
 | `Documents/` | *START HERE*, the *WorshipLink Setup Guide*, the user's manual (.docx and .pdf), this guide, the release notes (`RELEASE-NOTES.md`) and the licence |
@@ -78,6 +78,18 @@ The library — songs, Bibles, backgrounds (pictures and moving backgrounds), sc
 1. **Everyone signs in with the same church Google account** (with the library in Google Drive). The app can only see the files it created in that account's Drive. With the library on Cloudflare, computers join with the website name and the church password instead.
 2. **Add and change things in the app**, not by uploading files into the Drive folder by hand (the app can't see files it didn't put there).
 3. **Changes need internet.** Offline, a device shows its saved copy and everything still presents, but nothing can be changed until it's back online.
+
+**New in 1.0.1** (23 December 2026: quicker, and seven things put right; nothing looks different and nothing has to be set up again)
+- **Big song libraries are lighter.** The Songs list draws the rows on the screen and the rest as you scroll to them, instead of every song of the library at each start and at each key typed in the search. With 3,000 songs the page holds a seventh of what it did, typing in the search is about twice as quick and a start does a third less work. With a few hundred songs, typing in the search is about a fifth quicker.
+- **A new phone or computer gets the songs from Cloudflare 40 at a time** instead of one request for each song: the first look at a library of 406 songs is 36 requests where it was 431. (Both the website and the desktop app need 1.0.1 for this; a 1.0.1 desktop app with a 1.0.0 website works as before.)
+- **Smaller downloads.** The Windows setup is 7 MB smaller (100 MB) and WorshipLink takes 47 MB less on the computer (318 MB); on a Mac and on Linux it is about 2 MB and 10 MB less. The app carried 55 languages of the browser inside it, and WorshipLink is in English.
+- **Fixed: the website's Desktop app button said "Version … isn't on GitHub yet"** when the release on GitHub was named `1.0.0` instead of `v1.0.0`. Either name is found now (the desktop app's own update check always took both).
+- **Fixed: a new song search began where the list had been scrolled to**, so the best matches could be out of sight above. It starts at the top.
+- **Fixed: the Songs list jumped back up** when a song was saved or a sync brought a change. It stays where you were.
+- **Fixed: the Songs list's scroll bar** was a third too long and shifted as rows came into view. It is the length of the list.
+- **Fixed: without an answer from GitHub** (no internet, or its hourly limit) the Desktop app button used a link that only worked for a release named with a "v". It uses the newest release's link.
+- **Fixed (desktop app): a setting changed just before the computer was switched off was forgotten** — the colours, which screen shows what, the slide shape and the like, when the power went, or the system ended the app, within about a minute of the change. They are written to disk half a second after they change.
+- **Fixed (desktop app): *What's new* mangled a first line** in the update bar and its window: one that began in bold kept a star, and one that began with a version number lost its first figure.
 
 **New in 1.0.0** (first in test release 0.0.1)
 - **Activate screen** (top bar): the **Main Screen**, **Stage** and **Stream** buttons are now one. Its **▾** opens one panel for every screen of this computer: under **Assign screen**, each screen connected to the computer has its number and a list — **Not used**, **Main Screen**, **Stage Screen** or **Stream Screen** — with **Identify**. Choosing turns that screen on at once; an output goes on one screen only (greyed out on the others until its screen is set to **Not used**). Then **one click on Activate screen** turns them all on, each on its own screen; with one of them off (its window closed), a click turns that one back on and leaves the others; with all of them on, a click turns them all off, after a question. The panel scrolls when it is taller than the window. Each output keeps its own **Slide shape** in it.
@@ -154,7 +166,7 @@ The library — songs, Bibles, backgrounds (pictures and moving backgrounds), sc
 
 **Updating to a new version**
 1. **Website:** upload the new `Web/church-app` folder to Cloudflare as before, but **keep your own `js/config.js`** (copy yours over the new, empty one). From 1.4.2 its `siteUrl` and `castAppId` are no longer used (they can stay or be deleted).
-2. **Desktop apps (0.0.1): they update themselves from GitHub.** When WorshipLink opens and the latest **GitHub release** of the WorshipLink repository (github.com/cncilnim-rgb/WorshipLink) is newer (its tag, for example `v1.0.0`, is the version; its notes are *What's new*), a bar says so: **Update now…** downloads the Windows installer with a progress card (**Cancel** is safe), closes WorshipLink and opens the installer (Windows may say *Windows protected your PC*: **More info → Run anyway**). On a Mac or Linux the file opens in the browser. **Later** waits for a still newer version. **Settings → Updates** has **Check now**, the check at start (on or off), and the repository's address. It works in Offline mode too; it only needs the internet. **The church website doesn't update itself:** when it is older than the desktop app, a bar says so with **Save the website zip** (upload it to Cloudflare; a website from GitHub: **Sync fork**). For a release: on GitHub, **Releases → Draft a new release**, tag `v` and the version, paste the release notes, attach `WorshipLink-Setup-<version>.exe` (and the Mac and Linux files), **Publish release**. Or install the new version on each computer by hand, over the old one (section 4). They keep their library, settings and sign-in. (Before 1.1.0 the desktop app was a folder or a single file, nothing installed: after installing 1.1.0, delete the old one and its shortcuts.)
+2. **Desktop apps (0.0.1): they update themselves from GitHub.** When WorshipLink opens and the latest **GitHub release** of the WorshipLink repository (github.com/cncilnim-rgb/WorshipLink) is newer (its name is the version, `1.0.1` or `v1.0.1`; its notes are *What's new*), a bar says so: **Update now…** downloads the Windows installer with a progress card (**Cancel** is safe), closes WorshipLink and opens the installer (Windows may say *Windows protected your PC*: **More info → Run anyway**). On a Mac or Linux the file opens in the browser. **Later** waits for a still newer version. **Settings → Updates** has **Check now**, the check at start (on or off), and the repository's address. It works in Offline mode too; it only needs the internet. **The church website doesn't update itself:** when it is older than the desktop app, a bar says so with **Save the website zip** (upload it to Cloudflare; a website from GitHub: **Sync fork**). For a release: on GitHub, **Releases → Draft a new release**, tag `v` and the version, paste the release notes, attach `WorshipLink-Setup-<version>.exe` (and the Mac and Linux files), **Publish release**. Or install the new version on each computer by hand, over the old one (section 4). They keep their library, settings and sign-in. (Before 1.1.0 the desktop app was a folder or a single file, nothing installed: after installing 1.1.0, delete the old one and its shortcuts.)
 3. Phones, tablets and laptops that use the website switch to the new version by themselves (or reload the page).
 Update every computer around the same time.
 
@@ -255,7 +267,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 **Getting it onto a computer:** on that computer, open your WorshipLink website and click **Desktop app** at the top. With the installers in a GitHub release (1.4.2), it downloads the file this computer needs straight away; with a Google Drive folder, it names the file and opens the folder. Without a `desktopLink` in `js/config.js` (0.0.1), it uses WorshipLink's own releases on GitHub (github.com/cncilnim-rgb/WorshipLink); set one only to send people somewhere else — the *WorshipLink Setup Guide*, step 4 and *The desktop app on GitHub*. Or download the file from the page where you got WorshipLink (Windows, Mac or Linux, below). Later versions: the desktop app offers them itself (Update now…).
 
 ### Windows 10 / 11
-1. Open `WorshipLink-Setup-1.0.0.exe`. If the browser says it isn't commonly downloaded, choose **Keep**.
+1. Open `WorshipLink-Setup-1.0.1.exe`. If the browser says it isn't commonly downloaded, choose **Keep**.
 2. The first time, Windows may say **"Windows protected your PC"**: click **More info → Run anyway**. (The app isn't signed with a paid code-signing certificate.)
 3. Choose **Only for me** (it goes in your own folder; no administrator needed) or **Anyone who uses this computer** (asks for an administrator), click **Next**, keep the folder it offers, and click **Install**.
 4. **WorshipLink Desktop** is added to the **Start menu** and the **desktop**. Leave **Run WorshipLink** ticked and click **Finish** to open it.
@@ -265,7 +277,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 *A computer with WorshipLink from before 1.1.0* (a WorshipLink folder or a single `WorshipLink.exe`, nothing installed): install 1.1.0, then delete the old folder or file and any shortcut to it. Nothing else moves.
 
 ### Mac
-1. Choose the right file: **Apple menu → About This Mac**. *Chip: Apple M…* → `WorshipLink-1.0.0-Mac-Apple-chip.dmg`; *Processor: Intel…* → `WorshipLink-1.0.0-Mac-Intel.dmg`.
+1. Choose the right file: **Apple menu → About This Mac**. *Chip: Apple M…* → `WorshipLink-1.0.1-Mac-Apple-chip.dmg`; *Processor: Intel…* → `WorshipLink-1.0.1-Mac-Intel.dmg`.
 2. Double-click it. In the window that opens, drag **WorshipLink** onto **Applications**. Then eject the WorshipLink disk (⏏ next to it in Finder's sidebar).
 3. The first time, macOS blocks it because it isn't signed by an Apple-registered developer:
    - **macOS 15 (Sequoia) and later:** open WorshipLink from Applications → **Done** → **System Settings → Privacy & Security** → scroll down to **Security** → *"WorshipLink" was blocked…* → **Open Anyway** → **Open Anyway** → enter your Mac password.
@@ -277,7 +289,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 
 ### Linux (64-bit, .deb)
 For Ubuntu, Linux Mint, Debian, Zorin OS, Pop!_OS and the other Linux systems that install `.deb` packages.
-1. Install `worshiplink_1.0.0_amd64.deb`: right-click it → **Open With → App Center** (Ubuntu; elsewhere, the system's software installer) → **Install**, and type your password. Or in a terminal, in the folder with the file: `sudo apt install ./worshiplink_1.0.0_amd64.deb`.
+1. Install `worshiplink_1.0.1_amd64.deb`: right-click it → **Open With → App Center** (Ubuntu; elsewhere, the system's software installer) → **Install**, and type your password. Or in a terminal, in the folder with the file: `sudo apt install ./worshiplink_1.0.1_amd64.deb`.
 2. Open **WorshipLink Desktop** from the applications menu (or type `worshiplink` in a terminal).
 3. **A new version:** install its `.deb` the same way; it replaces the old one. The library, settings and sign-in stay.
 4. **To remove it:** `sudo apt remove worshiplink` (the library and settings stay in your home folder).

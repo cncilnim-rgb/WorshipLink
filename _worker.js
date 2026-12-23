@@ -18,7 +18,10 @@ const MAX_FILE = 20 * 1048576;   // 1.0.0: 20 MB as Windows counts it (it was 20
 const DEFAULT_PW = '1234';   // the largest file the library takes (videos): 20 MB
 const DIRS = ['root', 'songs', 'bibles', 'schedules', 'backgrounds', 'custom', 'videos', 'templates', 'reports'];
 const KEEP_BIN_MS = 30 * 86400e3;
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
+// 1.0.1: small files can be read together, at most this many in one request (GET /api/files?blobs=a,b,…). The answers to
+// list and revs say so ("bulk"), so a device only asks a website that can.
+const BULK = 40, BULK_PART = 262144;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -131,20 +134,32 @@ async function api(req, env, url) {
   // A key that is no longer good (the device was removed, or the password changed) is told so, so it asks again
   if (!me && /^Bearer \S/.test(req.headers.get('Authorization') || '') && path !== 'logout') return fail(401, 'This device needs the church password again');
   const canRead = !!me || mode === 'readonly';
-  if (path === 'list' || path === 'file' || path === 'revs') {
+  if (path === 'list' || path === 'file' || path === 'files' || path === 'revs') {
     if (!canRead) return fail(401, 'The church password is needed to open this library');
     if (path === 'revs') {
       const r = await db.prepare("SELECT k, v FROM meta WHERE k LIKE 'rev:%'").all();
       const revs = {}; for (const x of r.results) revs[x.k.slice(4)] = +x.v;
-      return json({ revs });
+      return json({ revs, bulk: BULK });
     }
     if (path === 'list') {
       const dir = q('dir');
       if (!validDir(dir)) return fail(400, 'Unknown folder');
       const rev = +((await getMeta(db, 'rev:' + dir)) || 0);
-      if (q('since') !== null && +q('since') === rev) return json({ rev, same: true });
+      if (q('since') !== null && +q('since') === rev) return json({ rev, same: true, bulk: BULK });
       const r = await db.prepare('SELECT name, mtime, size, parts, blob FROM files WHERE dir = ? AND binned = 0').bind(dir).all();
-      return json({ rev, files: r.results });
+      return json({ rev, files: r.results, bulk: BULK });
+    }
+    if (path === 'files') {   // 1.0.1: many small one-piece files in one answer (a new device's 400 songs took 400 requests)
+      const blobs = [...new Set(String(q('blobs') || '').split(','))];
+      if (blobs.length > BULK || blobs.some(b => !/^[0-9a-f]{16,40}$/.test(b))) return fail(400, 'Unknown files');
+      // only files of one small piece: any other is simply not in the answer, and is read by itself (file)
+      const r = await db.prepare(`SELECT blob, data FROM parts WHERE i = 0 AND blob IN (${blobs.map(() => '?').join(',')}) AND LENGTH(data) <= ${BULK_PART} AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.blob = parts.blob AND p.i = 1)`).bind(...blobs).all();
+      // each file found: the length of its name (1 byte), its name, its length (4 bytes), its bytes
+      const rows = r.results.map(x => [enc.encode(x.blob), new Uint8Array(x.data)]);
+      const out = new Uint8Array(rows.reduce((n, [k, d]) => n + 5 + k.length + d.length, 0)), view = new DataView(out.buffer);
+      let o = 0;
+      for (const [k, d] of rows) { out[o++] = k.length; out.set(k, o); o += k.length; view.setUint32(o, d.length); o += 4; out.set(d, o); o += d.length; }
+      return new Response(out, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...CORS } });
     }
     const blob = q('blob'), i = +q('i') || 0;
     if (!/^[0-9a-f]{16,40}$/.test(blob || '')) return fail(400, 'Unknown file');

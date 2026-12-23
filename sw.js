@@ -1,7 +1,7 @@
 /* Offline support: the app files are cached so the presenter still opens with no internet.
    Cached copies are shown at once, and an updated copy is fetched in the background. After an upload the
    new version installs itself here, and the page switches to it (see registerOffline in js/app.js). */
-const CACHE = 'worshiplink-v1.0.0';
+const CACHE = 'worshiplink-v1.0.1';
 // 0.0.1 (third round): this file changes whenever the app's files must reach every browser at once (here: the library
 // on Cloudflare read back right), so the new version installs itself and the page switches to it on the first visit
 const FILES = [

@@ -708,7 +708,9 @@ body.sched-ro .sched-list .x, body.sched-ro .sched-list .mv { display: none !imp
 .cs-stream .hint { flex: 1 1 220px; margin: 4px 0 0; }
 
 /* 17.5.2: long lists — rows out of view are neither laid out nor painted until they are scrolled to */
-.song-rows .song-row { content-visibility: auto; contain-intrinsic-size: auto 43px; }
+.song-rows .song-row { content-visibility: auto; contain-intrinsic-size: auto 26px; }   /* 1.0.1: 26 px of content = the 39 px row (it was 43, which made a row not drawn yet 56 px tall, so the scroll bar moved as rows came into view) */
+@media (max-width: 900px) { .song-rows .song-row { contain-intrinsic-size: auto 38px; } }
+.song-pad { pointer-events: none; }   /* 1.0.1: the height of the rows not drawn yet (they are drawn as the list is scrolled to them) */
 #passage .result { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .bhist .hrow { content-visibility: auto; contain-intrinsic-size: auto 76px; }
 .custom-list .custom-row { content-visibility: auto; contain-intrinsic-size: auto 60px; }
