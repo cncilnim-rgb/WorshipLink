@@ -88,6 +88,11 @@
   const libWord = () => offlineMode() ? 'this computer' : S.cloud ? 'Cloudflare' : 'Google Drive';
   const libIn = () => offlineMode() ? 'on this computer' : S.cloud ? 'in Cloudflare' : 'in Google Drive';
   const libTo = () => offlineMode() ? 'on this computer' : S.cloud ? 'to Cloudflare' : 'to Google Drive';
+  // 1.0.2: the same for copying a whole library in, and for why nothing can be changed just now (messages said Google Drive,
+  // "offline" or "signed in to Google" to a church whose library is on Cloudflare)
+  const libInto = () => offlineMode() ? 'on this computer (Offline mode)' : S.cloud ? 'into the library on Cloudflare' : 'into Google Drive';
+  const noNet = () => !navigator.onLine || !!(S.folder && (S.folder.offline || S.folder.noConn));
+  const roWhy = () => offlineMode() ? 'the library folder on it can’t be used' : noNet() ? 'no internet' : S.cloud ? 'the church password hasn’t been entered' : 'not signed in to Google';
   const editable = () => S.switching ? false : offlineMode() ? !!(S.folder && CMLocal.connected)
     : !!(S.folder && S.folder.status === 'connected' && !S.folder.offline && !S.folder.readonly && navigator.onLine);
   function canEdit() {
@@ -95,6 +100,7 @@
     if (S.switching) toast('Switching between Online and Offline mode — one moment.', 'warn', 'ro', 5000);
     else if (offlineMode()) toast('Offline mode: the library folder on this computer can’t be used (Settings → Data). Switch back to Online in Settings → Library.', 'warn', 'ro', 9000);
     else if (S.cloud && S.folder && !S.folder.offline && (S.folder.readonly || S.folder.status !== 'connected')) { toast('Read-only: enter the church password to make changes.', 'warn', 'ro', 7000); openCloudPassword(); }
+    else if (cloudMissing()) toast('This website has no library yet: its database on Cloudflare isn’t linked. Settings → Library says what to do.', 'warn', 'ro', 9000);
     else if (!S.folder) toast('The library lives in Google Drive. Sign in with Google first (the Library button at the top).', 'warn', 'ro', 7000);
     else if (S.folder.status !== 'connected' && S.folder.noConn) toast('Read-only while there is no connection to Google Drive. Changes can be made again when the connection is back.', 'warn', 'ro', 7000);
     else if (S.folder.status !== 'connected') toast('Read-only: sign in to Google (gold button at the top) to make changes.', 'warn', 'ro', 7000);
@@ -793,7 +799,7 @@
     });
   }
   // Deleting from the library: where it goes, in the words of the mode this device is in.
-  const delNote = () => offlineMode() ? ' Offline mode: it is deleted on this computer only.' : ' It disappears on every device (it goes to the Google Drive bin).';
+  const delNote = () => offlineMode() ? ' Offline mode: it is deleted on this computer only.' : S.cloud ? ' It disappears on every device (Cloudflare can take the library back to any moment in the last 7 days: Time Travel).' : ' It disappears on every device (it goes to the Google Drive bin).';
   const confirmDelete = (what, extra) => confirmTyped(`Delete ${what.kind}`, `Delete ${what.name} from ${libWord()}?${extra || ''}${delNote()}`, 'Delete');
 
   async function addSection() {
@@ -1870,7 +1876,7 @@
   function emptySongsHTML() {
     const f = S.folder;
     const pc = !CMLocal.available || (f && f.status === 'connected' && !f.offline) ? ''
-      : CMLocal.connected ? (CMLocal.count ? '' : `<span class="muted">The library folder on this computer (${esc(CMLocal.label)}) is still empty: sign in once to fill it.</span>`)
+      : CMLocal.connected ? (CMLocal.count ? '' : `<span class="muted">The library folder on this computer (${esc(CMLocal.label)}) is still empty: ${S.cloud ? 'it fills by itself with the next sync' : 'sign in once to fill it'}.</span>`)
       : CMLocal.needsPermission ? `<button class="btn" data-act="pcallow">Use the library folder “${esc(CMLocal.label)}”</button><span class="muted">The browser asks for your OK again, then the library loads from this computer.</span>`
       : `<button class="btn" data-act="pcfolder">Use the library folder on this computer…</button><span class="muted">Already downloaded on this computer (the desktop app or Chrome/Edge)? Load it from there instead of downloading it again.</span>`;
     const setup = googleReady() ? '' : (window.cmDesktop ? '<span class="muted">Google isn’t set up on this computer yet: paste your WorshipLink website’s address in Settings → Library (WorshipLink Setup Guide) — or use WorshipLink on this computer only (Offline mode, Settings → Library).</span>'
@@ -1890,11 +1896,11 @@
     if (f.offline) return '<div class="empty big">No internet, and this device has no saved copy of the library yet.<span class="muted">Connect to the internet; the library then downloads by itself.</span></div>';
     if (S.folderBusy || !S.folderSig) return `<div class="empty big">Loading the library from ${libWord()}…</div>`;
     return `<div class="empty big">No songs ${libIn()} yet.
-      ${S.siteLib && S.siteLib.songs ? `<button class="btn primary" data-act="migrate">Copy the web app’s library into Google Drive</button>
+      ${S.siteLib && S.siteLib.songs ? `<button class="btn primary" data-act="migrate">Copy the web app’s library ${libInto()}</button>
       <span class="muted">${S.siteLib.songs} songs, ${S.siteLib.bibles} Bibles and ${S.siteLib.backgrounds} backgrounds from the old library folder.</span>` : ''}
       <button class="btn ${S.siteLib && S.siteLib.songs ? '' : 'primary'}" data-act="libimport">Import a library folder…</button>
       <span class="muted">${offlineMode() ? 'Add songs with <b>New song</b>, or import them. Have a library in folders already? Choose the folder that contains <b>Songs</b>, <b>Bibles</b> and/or <b>Backgrounds</b>: they are added in one go.'
-        : 'First time? Choose the folder that contains <b>Songs</b>, <b>Bibles</b> and/or <b>Backgrounds</b>: they all go into Google Drive in one go.'}</span>
+        : 'First time? Choose the folder that contains <b>Songs</b>, <b>Bibles</b> and/or <b>Backgrounds</b>: they all go ' + libInto() + ' in one go.'}</span>
       <button class="btn" data-act="import">Import songs (.zip or .txt)</button>
       <span class="muted">Files named “Title -by- Artist.txt” with [Verse] / [Chorus] sections.</span></div>`;
   }
@@ -1966,7 +1972,7 @@
   }
 
   async function saveSong(song) {
-    if (!editable()) throw new Error('read-only — sign in and be online to save changes');
+    if (!editable()) throw new Error(`read-only — ${S.cloud && !offlineMode() ? 'enter the church password' : 'sign in'} and be online to save changes`);
     if (inFolder()) {
       const old = S.songMap.get(song.id);
       const used = new Set(S.songs.filter(x => x.id !== song.id).map(x => (x.file || '').toLowerCase()));
@@ -2254,7 +2260,7 @@
         toast(`Added ${abbr} (${parsed.verseCount.toLocaleString()} verses) ${libTo()}`, '', 'bibleadd');
       } catch (err) { toast(`${f.name}: ${err.message}`, 'warn'); if (opts && opts.report) opts.report.problems++; }
     }
-    if (added) { S.folderSig = ''; await folderLoad(true); }
+    if (added) await libraryReload();
   }
 
   /* ================= Scripture panel ================= */
@@ -2731,7 +2737,7 @@
         data.songs = data.songs.filter(sg => sg && typeof sg === 'object' && typeof sg.title === 'string' && sg.title.trim() && Array.isArray(sg.sections))
           .map(sg => ({ ...sg, sections: sg.sections.filter(x => x && typeof x === 'object' && Array.isArray(x.lines)).map(x => ({ label: String(x.label || ''), lines: x.lines.map(String) })) }));
         if (!canEdit()) return;
-        if (!confirm(`Restore ${data.songs.length} songs ${offlineMode() ? 'on this computer (Offline mode)' : 'into Google Drive'}, plus the schedule and settings? Songs with the same title and artist are replaced.`)) return;
+        if (!confirm(`Restore ${data.songs.length} songs ${libInto()}, plus the schedule and settings? Songs with the same title and artist are replaced.`)) return;
         const r = await importSongFiles(data.songs.map(sg => ({ name: CMSongs.toFilename(sg), text: CMSongs.toText(sg) })));
         detachSchedule(normalizeItems(data.schedule)); scheduleEdited();
         S.settings = { ...DEFAULTS, ...(data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings) ? data.settings : {}) }; saveSettings();
@@ -2740,7 +2746,7 @@
       } catch (err) { toast('Could not restore: ' + err.message, 'warn'); }
     });
     $('#setDeleteSongs').onclick = async () => {
-      if (S.folder) { toast(`To delete every song, delete them in Google Drive (${CMDrive.rootName || 'WorshipLink'}/Songs) yourself, so it is a deliberate choice.`, 'warn'); return; }
+      if (S.folder) { toast(S.cloud || offlineMode() ? 'To delete every song, delete them in the song list yourself, so it is a deliberate choice.' : `To delete every song, delete them in Google Drive (${CMDrive.rootName || 'WorshipLink'}/Songs) yourself, so it is a deliberate choice.`, 'warn'); return; }
       if (!S.songs.length || !(await confirmTyped('Delete all songs', `Delete all ${S.songs.length} songs from this browser? Consider “Export all” first.`, 'Delete'))) return;
       await CMStore.clear('songs');
       S.songs = []; S.songMap.clear();
@@ -2775,7 +2781,7 @@
   }
   function reportSongImport(r) {
     toast(`Songs: ${r.added} added, ${r.updated} updated${r.skipped ? `, ${r.skipped} skipped (empty)` : ''}${r.dupes ? `, ${r.dupes} duplicates in the import` : ''}`);
-    if (r.stopped) toast(`Stopped: ${r.notSaved} songs not saved. Sign in again, then import the same files again (songs already saved are just updated).`, 'warn');
+    if (r.stopped) toast(`Stopped: ${r.notSaved} songs not saved. ${S.cloud ? 'Enter the church password again' : 'Sign in again'}, then import the same files again (songs already saved are just updated).`, 'warn');
     else if (r.failed && r.failed.length) toast(`${r.failed.length} songs could not be saved — first: ${r.failed[0]}. Import the same files again to retry.`, 'warn');
   }
 
@@ -3208,10 +3214,10 @@
     }
     const { songs, bibles, backgrounds, schedules, custom, videos } = by;
     if (!songs.length && !bibles.length && !backgrounds.length && !schedules.length && !custom.length) {
-      toast('No Songs, Bibles or Backgrounds folder found there. Choose the folder that contains them (e.g. “Google Drive folder”).', 'warn', 'libimport', 9000);
+      toast('No Songs, Bibles or Backgrounds folder found there. Choose the folder that contains them (for example “WorshipLink Starter Library”).', 'warn', 'libimport', 9000);
       return report;
     }
-    if (!quiet && !confirm(`Import ${offlineMode() ? 'on this computer (Offline mode)' : 'into Google Drive'}: ${songs.length} songs, ${bibles.length} Bibles, ${backgrounds.length} backgrounds${schedules.length ? `, ${schedules.length} schedules` : ''}${custom.length ? `, ${custom.length} presentations` : ''}?\n\nSongs that are already there are updated; Bibles and backgrounds that are already there are kept.`)) return report;
+    if (!quiet && !confirm(`Import ${libInto()}: ${songs.length} songs, ${bibles.length} Bibles, ${backgrounds.length} backgrounds${schedules.length ? `, ${schedules.length} schedules` : ''}${custom.length ? `, ${custom.length} presentations` : ''}?\n\nSongs that are already there are updated; Bibles and backgrounds that are already there are kept.`)) return report;
     if (songs.length) {
       const entries = [];
       for (const f of songs) { try { entries.push({ name: f.name, text: CMZip.decodeText(await readFile(f)) }); } catch (e) { toast(`${f.name}: ${e.message}`, 'warn'); report.problems++; } }
@@ -3278,7 +3284,7 @@
         else job.done(`${todo.length} ${todo.length === 1 ? 'video' : 'videos'} ${offlineMode() ? 'saved' : 'uploaded'} ${libTo()}.`, { title: 'Videos uploaded', plain: 'Videos uploaded', ms: 2500 });
       }
     }
-    S.folderSig = ''; await folderLoad(true);
+    await libraryReload();
     renderSongs(); renderBibleSelect(); renderBackgrounds();
     if (!quiet) toast(`Library folder imported: ${S.songs.length} songs, ${[...S.bibles.values()].filter(x => x.file).length} Bibles and ${S.backgrounds.size} backgrounds are now ${libIn()}${nSched ? ` (plus ${nSched} schedules and presentations)` : ''}.`, '', 'libimport', 9000);
     switchTab('songs');
@@ -3451,7 +3457,7 @@
     } catch (err) {
       S.schedError = err.message || 'error';
       if (err.name === 'AuthError') signInLost();
-      if (err.name !== 'OfflineError' && err.name !== 'AuthError') toast(`Could not save the schedule ${libTo()}: ` + err.message.replace(/^Google Drive: /, ''), 'warn', 'schedsave', err.full ? 15000 : 7000);
+      if (err.name !== 'OfflineError' && err.name !== 'AuthError') toast(`Could not save the schedule ${libTo()}: ` + err.message.replace(/^(Google Drive|Cloudflare): /, ''), 'warn', 'schedsave', err.full ? 15000 : 7000);
     } finally {
       S.schedSaving = false;
       persistSchedule(); renderSchedHead();
@@ -3479,7 +3485,7 @@
           if (S.schedMeta.id) {
             const was = S.scheduleName;
             detachSchedule();
-            toast(`“${was}” was deleted from Google Drive on another device. It is still shown here; change it to save it again, or use New or Open.`, 'warn', 'scheddel', 10000);
+            toast(`“${was}” was deleted from ${libWord()} on another device. It is still shown here; change it to save it again, or use New or Open.`, 'warn', 'scheddel', 10000);
           }
         } else {
           if (cur.name !== schedFile(S.scheduleName)) { S.scheduleName = schedTitle(cur.name); persistSchedule(); renderSchedHead(); }
@@ -3507,7 +3513,7 @@
         await openScheduleEntry(list[0]);
         return;
       }
-      if (fresh.length && (S.scheduleName || S.schedule.length)) toast(`New schedule in Google Drive: “${fresh[0]}”. Use Open to switch to it.`, '', 'schednew', 9000);
+      if (fresh.length && (S.scheduleName || S.schedule.length)) toast(`New schedule ${libIn()}: “${fresh[0]}”. Use Open to switch to it.`, '', 'schednew', 9000);
     } catch (e) { if (e.name === 'AuthError') signInLost(); /* else offline: tried again later */ }
     finally { S.schedPolling = false; }
   }
@@ -3532,17 +3538,24 @@
     $('#schedBar').hidden = !drive;
     if (!drive) return;
     const nb = $('#schedName');
-    nb.textContent = S.scheduleName || (S.schedule.length ? (offlineMode() ? 'Not saved yet' : 'Not in Google Drive yet') : 'No schedule open');
+    nb.textContent = S.scheduleName || (S.schedule.length ? (offlineMode() ? 'Not saved yet' : `Not ${libIn()} yet`) : 'No schedule open');
     nb.classList.toggle('unnamed', !S.scheduleName);
     nb.title = S.scheduleName ? 'Click to rename this schedule' : `It is saved ${libTo()} (with the date as its name) as soon as you change it`;
     let txt = '', cls = '', tip = '';
-    if (ro) { txt = S.folder.status !== 'connected' ? 'Read-only · signed out' : 'Read-only · offline'; cls = 'ro'; tip = 'The schedule can be changed again when this device is online and signed in to Google.'; }
+    if (ro) {
+      cls = 'ro';
+      if (offlineMode()) { txt = 'Read-only'; tip = 'The library folder on this computer can’t be used, so nothing can be saved (Settings → Data).'; }
+      else if (S.cloud) {   // 1.0.2: online without the church password it said "offline", and to sign in to Google
+        txt = noNet() ? 'Read-only · offline' : 'Read-only';
+        tip = noNet() ? 'The schedule can be changed again when the internet is back.' : 'Enter the church password (the button at the top) to change the schedule.';
+      } else { txt = S.folder.status !== 'connected' ? 'Read-only · signed out' : 'Read-only · offline'; tip = 'The schedule can be changed again when this device is online and signed in to Google.'; }
+    }
     else if (S.schedSaving || (S.schedDirty && !S.schedError)) { txt = 'Saving…'; cls = 'busy'; }
     else if (S.schedDirty) { txt = 'Not saved yet'; cls = 'ro'; tip = S.schedError; }
     else if (S.scheduleName) {
       const fresh = S.schedNote && Date.now() - S.schedNote < 8000;
       txt = fresh ? 'Updated' : 'Saved'; cls = 'ok';
-      tip = fresh ? 'Changed on another device a moment ago' : offlineMode() ? `Saved on this computer (Offline mode)${S.schedMeta.mtime ? ' · ' + fmtDate(S.schedMeta.mtime) : ''}. Other devices don’t see it.` : `Saved in Google Drive${S.schedMeta.mtime ? ' · ' + fmtDate(S.schedMeta.mtime) : ''}. Every device with this schedule open gets changes within about 15 seconds.`;
+      tip = fresh ? 'Changed on another device a moment ago' : offlineMode() ? `Saved on this computer (Offline mode)${S.schedMeta.mtime ? ' · ' + fmtDate(S.schedMeta.mtime) : ''}. Other devices don’t see it.` : `Saved ${libIn()}${S.schedMeta.mtime ? ' · ' + fmtDate(S.schedMeta.mtime) : ''}. Every device with this schedule open gets changes within about 15 seconds.`;
       if (fresh) setTimeout(renderSchedHead, 8200);
     }
     const st = $('#schedState');
@@ -3729,7 +3742,7 @@
         <button type="button" class="btn sm primary" data-open ${isOpen(x) ? 'disabled' : ''}>Open</button>
         <button type="button" class="btn sm ghost danger" data-remove>Delete</button></div>`).join('')
       : `<div class="empty">No schedules in ${libWord()} yet.</div>`;
-    if (!editable()) $('#schedFiles').insertAdjacentHTML('afterbegin', `<p class="hint" style="margin:0 0 6px">${S.folder && S.folder.offline ? 'Offline — showing the copies saved on this device. Opening one shows it read-only until the internet is back.' : 'Read-only — sign in to Google to see the latest and to make changes.'}</p>`);
+    if (!editable()) $('#schedFiles').insertAdjacentHTML('afterbegin', `<p class="hint" style="margin:0 0 6px">${S.folder && S.folder.offline ? 'Offline — showing the copies saved on this device. Opening one shows it read-only until the internet is back.' : offlineMode() ? 'Read-only — the library folder on this computer can’t be used (Settings → Data).' : S.cloud ? 'Read-only — enter the church password (the button at the top) to make changes.' : 'Read-only — sign in to Google to see the latest and to make changes.'}</p>`);
     $('#schedDialog').showModal();
   }
 
@@ -3855,7 +3868,7 @@
       let k = 0;
       for (const v of u.videos.values()) {
         k++;
-        job.set({ detail: `${videoLabel(v.name)}${inFolder() && !offlineMode() ? ' (from Google Drive if this computer has no copy)' : ''}`, done: k - 1, total: u.videos.size, unit: u.videos.size === 1 ? 'video' : 'videos' });
+        job.set({ detail: `${videoLabel(v.name)}${inFolder() && !offlineMode() ? ` (from ${libWord()} if this computer has no copy)` : ''}`, done: k - 1, total: u.videos.size, unit: u.videos.size === 1 ? 'video' : 'videos' });
         files.push({ name: place('Videos', v.name), data: await videoBlob(v.name) });
         job.check();
       }
@@ -3975,7 +3988,7 @@
       html += grp('Presentations');
       R.customs.forEach((c, i) => {
         if (!c.z) { html += `<tr>${name(c.title)}<td colspan="2"><span class="st-plain">Not in the zip</span></td></tr>`; return; }
-        if (!R.lib) { html += `<tr>${name(c.title)}<td colspan="2"><span class="st-bad">Presentations need the library: sign in to Google Drive (or use the desktop app) first. Left out.</span></td></tr>`; return; }
+        if (!R.lib) { html += `<tr>${name(c.title)}<td colspan="2"><span class="st-bad">Presentations need the library: ${cloudMissing() ? 'this website has none yet' : S.cloud ? 'enter the church password first' : 'sign in to Google Drive (or use the desktop app) first'}. Left out.</span></td></tr>`; return; }
         const sub = c.lib ? (c.same ? 'the same slides' : `${nWord(c.z.slides.length, 'slide')} here, ${c.lib.slides.length} on this computer`) : nWord(c.z.slides.length, 'slide');
         html += `<tr>${name(c.title, sub)}<td>${siSelect('custom', i, c)}</td><td class="c-x">${c.lib ? '<span class="st-there">Already there</span>' : '<span class="st-new">Not on this computer</span>'}</td></tr>`;
       });
@@ -4266,6 +4279,7 @@
   const fmtTime = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 
   function emptyCustomHTML() {
+    if (cloudMissing()) return '<div class="empty big">The library on Cloudflare isn’t set up yet.<span class="muted">Presentations are kept in it with the songs. <b>Settings → Library</b> says what to do.</span></div>';
     if (!S.folder) return '<div class="empty big">Presentations are kept in Google Drive with the songs.<button class="btn primary" data-act="signin">Sign in with Google</button></div>';
     return `<div class="empty big">No presentations yet.
       <span class="muted">A presentation is a title with slides under it — for announcements, a welcome, notices. Each slide can be a heading and text, a picture (a flyer or poster), a picture with text over it, or a video.</span>
@@ -4372,14 +4386,14 @@
     toast('Checking the video…', '', 'cvid', 30000);
     let info;
     try { info = await readVideoFile(file); } catch (e) { toast(e.message, 'warn', 'cvid', 9000); return; }
-    if (file.size > 300 * 1048576 && !confirm(`This video is ${fmtSize(file.size)}. Every computer downloads it from Google Drive. Use it anyway?`)) { URL.revokeObjectURL(info.url); return; }
+    if (file.size > 300 * 1048576 && !confirm(`This video is ${fmtSize(file.size)}. Every computer downloads it from ${libWord()}. Use it anyway?`)) { URL.revokeObjectURL(info.url); return; }
     let sl = slot >= 0 ? CE.slides[slot] : null;
     if (!sl) { sl = { layout: 'video', heading: '', text: '', image: '', loop: false, sound: true }; CE.slides.push(sl); }
     if (sl.localUrl) URL.revokeObjectURL(sl.localUrl);
     Object.assign(sl, { layout: 'video', upload: file, localUrl: info.url, poster: info.poster, duration: info.duration, video: sl.video || '' });
     if (sl.sound === undefined) sl.sound = true;
     CE.dirty = true;
-    toast(`Video added (${fmtSize(file.size)}). It is ${offlineMode() ? 'saved on this computer' : 'uploaded to Google Drive'} when you save.`, '', 'cvid', 4000);
+    toast(`Video added (${fmtSize(file.size)}). It is ${offlineMode() ? 'saved on this computer' : `uploaded ${libTo()}`} when you save.`, '', 'cvid', 4000);
     renderCustomSlides();
     if (slot < 0) { const last = $('#cSlides .cslide:last-child'); if (last) last.scrollIntoView({ block: 'nearest' }); }
   }
@@ -5003,7 +5017,7 @@
       const d = e.target.closest('[data-bible-del]'); if (!d || !canEdit()) return;
       const b = S.bibles.get(d.dataset.bibleDel); if (!b || !b.file) return;
       if (!(await confirmDelete({ kind: 'Bible', name: b.abbr }))) return;
-      try { await LIB().deleteBible(b.file); S.folderSig = ''; await folderLoad(true); toast(`${b.abbr} removed`); }
+      try { await LIB().deleteBible(b.file); await libraryReload(); toast(`${b.abbr} removed`); }
       catch (err) { toast('Could not remove: ' + err.message, 'warn'); }
     });
     document.addEventListener('keydown', handleKey);
@@ -5669,6 +5683,7 @@
     $$('#settingsDialog [data-shared], #screenPop [data-shared]').forEach(el => { el.disabled = ro; });
     const why = offlineMode() ? 'Offline mode: the library folder on this computer can’t be used (Settings → Data).'
       : S.cloud && S.folder && !S.folder.offline ? 'Read-only: enter the church password (at the top) to change the shared slide style.'
+      : cloudMissing() ? 'The slide style is shared through the library, and this website has none yet (Settings → Library says what to do).'
       : !S.folder ? 'The slide style is shared through Google Drive. Sign in with Google to change it.'
       : S.folder.status !== 'connected' ? 'Read-only: sign in to Google to change the shared slide style.'
       : 'Read-only while offline: the shared slide style can be changed again when the internet is back.';
@@ -5710,7 +5725,7 @@
     if (!ok || !shown) { el.hidden = true; return; }
     el.hidden = false; el.className = 'lib-sync ok';
     el.innerHTML = '<i class="okmark">✓</i><b class="t">Up to date</b>';
-    el.title = 'Synced with Google Drive';
+    el.title = offlineMode() ? 'Read from the library folder on this computer' : `Synced with ${libWord()}`;
     SYNC.timer = setTimeout(() => { if (!SYNC.on) el.hidden = true; }, 3500);
   }
   // The desktop app's loading screen (main.js): how far the start has got. Ends with { step: 'done', result }.
@@ -5726,6 +5741,8 @@
   function startResult() {
     if (offlineMode()) return { result: 'offlinemode' };
     const f = S.folder;
+    // 1.0.2: a closed library on Cloudflare, or one not set up yet, said "Sign in to Google" on the loading screen
+    if (S.cloud && f && f.status !== 'connected') return { result: f.notReady ? 'notready' : 'password' };
     if (f && f.status === 'connected') return f.gone ? { result: 'gone', detail: f.gone } : f.offline ? { result: 'offline' } : { result: 'ready' };
     return { result: CMDrive.silentFail === 'offline' || !navigator.onLine ? 'offline' : 'signin' };
   }
@@ -5841,8 +5858,7 @@
       const r = which === 'drive' ? await CMDrive.restoreBackup(tell)
         : await CMDrive.restoreFromFiles(await deskBackup().list(), async (dir, name) => new Uint8Array(await deskBackup().read(dir, name)), tell);
       job.set({ detail: 'Loading the library again…' });
-      S.folderSig = ''; S.settingsMtime = 0;
-      await folderLoad(true);
+      await libraryReload(true);
       job.done(`From ${where}, made ${fmtDate(b.made)}: ${r.copied} ${r.copied === 1 ? 'file' : 'files'} put back, ${r.binned} removed.${r.binned && !offlineMode() && !S.cloud ? ' Files removed are in the Google Drive bin for 30 days.' : ''}`,
         { title: 'Restored the library' });
     } catch (e) {
@@ -6399,7 +6415,7 @@
     btn.classList.toggle('offline', !off && !signedOut && (noConn || !!f.offline));
     btn.classList.toggle('offmode', off);
     $('#btnLibraryText').textContent = off ? 'Offline mode' : signedOut ? 'Sign in to Google' : noConn ? 'No connection · read-only' : f.offline ? (f.gone ? 'Library in the Drive bin · read-only' : 'No connection · read-only') : 'Google Drive';
-    btn.title = off ? 'Offline mode: the library folder on this computer is used and changed here only — Google Drive isn’t used. Click for Settings → Library (switch back to Online there).'
+    btn.title = off ? 'Offline mode: the library folder on this computer is used and changed here only; nothing is synced. Click for Settings → Library (switch back to Online there).'
       : !f ? 'The library is kept in Google Drive — click to sign in with the church’s Google account'
       : signedOut ? 'Signed out: the saved copy is shown, read-only. Click to sign in to Google and sync.'
       : noConn ? 'No connection to Google: the copy on this computer is used, read-only. It syncs by itself when the connection is back (click to try now).'
@@ -6433,7 +6449,7 @@
     if (off) {
       const there = CMLocal.connected;
       box.innerHTML = `<div class="folder-line"><b>💻 This computer · Offline mode</b>${there ? '<span class="warn">● Changes stay on this computer</span>' : '<span class="warn">● Library folder not found — read-only</span>'}</div>
-        <p class="hint" style="margin-top:4px">${counts}. The library is read from and saved to the library folder on this computer${there ? ` (${esc(CMLocal.label)})` : ''}. Google Drive isn’t used, so other devices don’t see changes made here.</p>
+        <p class="hint" style="margin-top:4px">${counts}. The library is read from and saved to the library folder on this computer${there ? ` (${esc(CMLocal.label)})` : ''}. Nothing is synced, so other devices don’t see changes made here.</p>
         ${cloudSaved() ? `<div class="lib-option mode-box"><b>Switch back to Online</b>
           <span class="hint">Everything changed in Offline mode on this computer is then wiped and replaced by the library in Cloudflare (${esc(cloudHost(cloudSaved().site))}). A copy of it is saved to Downloads first.</span>
           <div class="btn-row"><button type="button" class="btn sm primary" data-folder="online">Switch to Online…</button><button type="button" class="btn sm" data-folder="wizard">Set up syncing…</button></div></div>`
@@ -6743,6 +6759,14 @@
   async function libraryIdle() {
     for (let k = 0; k < 1200 && (S.folderBusy || S.schedSaving || S.pcFilling); k++) await sleep(100);
   }
+  // 1.0.2: the library read again after something was put into it or taken out. folderLoad() does nothing while a read is
+  // running, and that one may be past the part that changed: a Bible just added or removed, a folder just imported or a
+  // backup just restored showed only at the next check, up to a minute later. So a read that is running ends first.
+  async function libraryReload(style) {
+    for (let k = 0; k < 1200 && S.folderBusy; k++) await sleep(100);
+    S.folderSig = ''; if (style) S.settingsMtime = 0;
+    await folderLoad(true);
+  }
   // At start in Offline mode: the library from the folder; Google isn't used at all.
   async function offlineStart() {
     CMDrive.setOffline(true);
@@ -6785,7 +6809,7 @@
         note = ' (a new library on this computer)';   // 1.0.0 (public): no Google set up — WorshipLink on its own
       } else if (!CMLocal.count) {
         throw new Error('there is no copy of the library on this computer yet. Connect to the internet and sign in to Google first, so it can be copied');
-      } else note = ` (the copy already on this computer is used: ${libWord()} can’t be reached now)`;
+      } else note = noNet() || !S.cloud ? ` (the copy already on this computer is used: ${libWord()} can’t be reached now)` : ' (the copy already on this computer is used)';   // 1.0.2: read-only, but reached
       await libraryIdle();
       await CMLocal.setMode('offline');
     } catch (e) {
@@ -6994,12 +7018,12 @@
     let ix;
     try { ix = await CMSite.refreshIndex(); } catch (e) { toast('Could not read the old library: ' + e.message, 'warn'); return; }
     if (!ix || ix.missing) { toast('There is no old library folder on this website.', 'warn'); return; }
-    if (!confirm(`Copy ${ix.songs.length} songs, ${ix.bibles.length} Bibles, ${ix.backgrounds.length} backgrounds and ${ix.schedules.length} saved schedules from the web app’s library folder into Google Drive?`)) return;
+    if (!confirm(`Copy ${ix.songs.length} songs, ${ix.bibles.length} Bibles, ${ix.backgrounds.length} backgrounds and ${ix.schedules.length} saved schedules from the web app’s library folder ${libInto()}?`)) return;
     const total = ix.songs.length + ix.bibles.length + ix.backgrounds.length + ix.schedules.length + (ix.settings ? 1 : 0);
     let done = 0;
     const failed = [];
-    const card = startJob({ title: 'Copying the old library into Google Drive', sub: 'From the web app’s library folder', label: 'Copy into Google Drive',
-      note: 'Keep WorshipLink open until it’s done. If it stops, Copy into Google Drive goes on where it was.' });   // 1.5.0: a progress card
+    const card = startJob({ title: `Copying the old library ${libInto()}`, sub: 'From the web app’s library folder', label: `Copy ${libInto()}`,
+      note: 'Keep WorshipLink open until it’s done. If it stops, the same button goes on where it was.' });   // 1.5.0: a progress card
     const step = () => card.set({ done, total });
     S.migrating = true; await CMStore.setKV('migrateIncomplete', true);   // until every file is through (see renderFolderStatus)
     const pool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); })); };
@@ -7018,17 +7042,17 @@
       await pool(ix.schedules, 3, job('schedules', () => 'application/json'));
       if (ix.settings && !(await LIB().settingsMtime())) { await LIB().writeRaw('root', 'settings.json', await CMSite.readRaw('', 'settings.json'), 'application/json'); done++; step(); }
     } catch (err) {
-      card.fail(`${jobWhy(err)}. To finish, click Copy into Google Drive again: files already copied are simply replaced.`, { title: 'Copying stopped', retry: migrateFromSite, retryLabel: 'Copy into Google Drive',
-        plain: `Copying stopped: ${err.message}. To finish, open Settings → Library → “Copy into Google Drive” — files already copied are simply replaced.`, ms: 12000 });
-      S.folderSig = ''; await folderLoad(true); return;
+      card.fail(`${jobWhy(err)}. To finish, click Copy again: files already copied are simply replaced.`, { title: 'Copying stopped', retry: migrateFromSite, retryLabel: `Copy ${libInto()}`,
+        plain: `Copying stopped: ${err.message}. To finish, copy again (Settings → Library, or the Songs list) — files already copied are simply replaced.`, ms: 12000 });
+      await libraryReload(); return;
     }
     S.migrating = false; await CMStore.setKV('migrateIncomplete', false);
     if (failed.length) console.warn('Not copied:\n' + failed.join('\n'));
-    const said = `Copied ${done - failed.length} files into Google Drive${failed.length ? ` — ${failed.length} could not be copied (first: ${failed[0]})` : ''}.`;
-    if (failed.length) card.fail(`${failed.length} could not be copied (first: ${failed[0]}).`, { title: `Copied ${done - failed.length} files into Google Drive`, plain: said, ms: 10000 });
-    else card.done('The library is in Google Drive now.', { title: `Copied ${done} files into Google Drive`, plain: said, ms: 10000 });
-    S.folderSig = ''; S.siteLib = null;
-    await folderLoad(true);
+    const said = `Copied ${done - failed.length} files ${libInto()}${failed.length ? ` — ${failed.length} could not be copied (first: ${failed[0]})` : ''}.`;
+    if (failed.length) card.fail(`${failed.length} could not be copied (first: ${failed[0]}).`, { title: `Copied ${done - failed.length} files ${libInto()}`, plain: said, ms: 10000 });
+    else card.done(`The library is ${libIn()} now.`, { title: `Copied ${done} files ${libInto()}`, plain: said, ms: 10000 });
+    S.siteLib = null;
+    await libraryReload();
   }
 
   // After signing in (pop-up, return from Google, or the desktop app).
@@ -7373,7 +7397,7 @@
         <span class="nm">${esc(b.id.replace(/\.[^.]+$/, ''))}</span>
         ${ro ? '' : '<span class="del" data-del title="Delete">✕</span>'}</button>`).join('')
       : onSite() ? `<div class="empty big">No background images yet.<br><span class="muted">Put JPG or PNG images (1920×1080 is ideal) in <b>church-app/library/Backgrounds</b> and upload the web app again.</span></div>`
-      : ro ? '<div class="empty big">No backgrounds yet.<br><span class="muted">They can be added when the library can be changed (signed in and online).</span></div>'
+      : ro ? '<div class="empty big">No backgrounds yet.<br><span class="muted">They can be added when the library can be changed (' + (S.cloud ? 'with the church password, and online' : cloudMissing() ? 'this website has no library yet' : 'signed in and online') + ').</span></div>'
       : `<div class="empty big">No backgrounds yet.<br><button class="btn primary" data-act="bg-import">Add pictures or videos</button>
          <span class="muted">Pictures: JPG or PNG (large photos are resized to 1920×1080). Moving backgrounds: short MP4 loops, 1080p.</span></div>`;
   }
@@ -7470,7 +7494,7 @@
         goLive(item, Math.trunc(+a.index) || 0, a.schedIndex >= 0 ? a.schedIndex : -1);
       } else if (op === 'add' && a.item) {
         // 17.5.1: the phone or tablet hears when it could not be added (read-only: offline or signed out)
-        if (addToSchedule(a.item) < 0) throw new Error('Not added — the schedule can’t be changed on the computer now (offline or not signed in to Google)');
+        if (addToSchedule(a.item) < 0) throw new Error('Not added — the schedule can’t be changed on the computer now (' + roWhy() + ')');
       }
       // 17.5: the Function tab and the Background button from a tablet or phone
       else if (op === 'msg') {
@@ -7920,8 +7944,8 @@
       <h3 id="frTitle">Welcome to WorshipLink</h3>
       <p class="fr-lead">${all ? 'All three are done. This list won’t show again; Help → First steps has it.' : 'Three steps to your first Sunday. Each one ticks itself off when it’s done.'}</p>
       ${step(1, s1, 'Songs and Bibles', s1 ? `<span class="ok">Done: ${nS} ${nS === 1 ? 'song' : 'songs'} and ${nB} ${nB === 1 ? 'Bible' : 'Bibles'}.</span>`
-        : signIn ? 'Sign in with the church’s Google account: the library comes down to this computer.'
-        : 'Bring in the songs you have (CCLI SongSelect, EasyWorship, ProPresenter, OpenLP, plain text…), or type one in with <b>New song</b>.', signIn ? b('signin', 'Sign in to Google', true) : s1 ? '' : b('import', 'Import songs…', now === 1))}
+        : signIn ? (S.cloud ? 'Enter the church password: the library comes down to this computer.' : 'Sign in with the church’s Google account: the library comes down to this computer.')   // 1.0.2: a closed library on Cloudflare
+        : 'Bring in the songs you have (CCLI SongSelect, EasyWorship, ProPresenter, OpenLP, plain text…), or type one in with <b>New song</b>.', signIn ? b('signin', S.cloud ? 'Enter password' : 'Sign in to Google', true) : s1 ? '' : b('import', 'Import songs…', now === 1))}
       ${step(2, s2, 'Your screens', s2 ? '<span class="ok">Done.</span> <b>Activate screen ▾</b> chooses which screen shows what.'
         : 'Plug in the projector, then click <b>Activate screen</b>. The slides go full screen on it.' + one, s2 ? '' : b('screens', 'Activate screen', now === 2))}
       ${step(3, s3, 'Phones and TVs <span class="fr-opt">(optional)</span>', s3 ? '<span class="ok">Done.</span> Connect’s one QR code joins every phone, tablet and TV.'

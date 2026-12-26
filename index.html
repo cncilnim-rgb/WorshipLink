@@ -504,7 +504,7 @@ if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" hr
   <form method="dialog">
     <div class="dlg-head"><h3>Get the desktop app</h3><button class="btn icon-only ghost" value="close" formnovalidate title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="dlg-body cast-help desk-help">
-      <p class="desk-lead">The desktop app does what this website does, made for the control computer: it stays signed in to Google, and the Main Screen opens full screen on the projector straight away. The library stays in Google Drive.</p>
+      <p class="desk-lead">The desktop app does what this website does, made for the control computer: it stays signed in, and the Main Screen opens full screen on the projector straight away. The library stays the same one, online.</p>
       <p class="warn-line" id="deskNoLink" hidden>No download link yet. Whoever looks after WorshipLink puts the desktop app files in a GitHub release (or a Google Drive folder shared as <b>Anyone with the link</b>), adds the link to the website’s <b>js/config.js</b> (<code>desktopLink</code>), then uploads the website again (WorshipLink Setup Guide, step 4).</p>
       <h4 id="deskForHead">For this computer</h4>
       <div id="deskFor"></div>
@@ -558,7 +558,7 @@ if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" hr
         <button type="button" class="btn sm" id="cAddText"><svg class="ic"><use href="#i-plus"/></svg>Text slide</button>
         <button type="button" class="btn sm" id="cAddPics"><svg class="ic"><use href="#i-image"/></svg>Picture slides…</button>
         <button type="button" class="btn sm" id="cAddVideo"><svg class="ic"><use href="#i-video"/></svg>Video…</button>
-        <span class="hint">Pictures are made smaller (at most 1920×1080) before they are saved. Videos (MP4 plays everywhere) go to Google Drive and every computer keeps a copy. Text uses the slide style from Settings.</span>
+        <span class="hint">Pictures are made smaller (at most 1920×1080) before they are saved. Videos (MP4 plays everywhere) go into the library and every computer keeps a copy. Text uses the slide style from Settings.</span>
       </div>
     </div>
     <div class="dlg-foot">
@@ -579,7 +579,7 @@ if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" hr
       <h4>Start from</h4>
       <div id="nsList" class="ns-list" role="list" aria-label="Start from"></div>
       <div class="btn-row"><button type="button" class="btn sm" id="nsSaveTpl"><svg class="ic"><use href="#i-plus"/></svg>Save the open schedule as a template…</button></div>
-      <p class="hint">A template is a schedule to start from: its sections, and the songs, readings and presentations used every week. Templates are kept in Google Drive (folder <b>Templates</b>), so every computer has them.</p>
+      <p class="hint">A template is a schedule to start from: its sections, and the songs, readings and presentations used every week. Templates are kept in the library (folder <b>Templates</b>), so every computer has them.</p>
     </div>
     <div class="dlg-foot"><div class="spacer"></div><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="nsCreate">Create</button></div>
   </form>
@@ -716,7 +716,7 @@ if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" hr
         </div>
         <datalist id="bibleLangs"></datalist>
         <div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm" id="bibleAdd"><svg class="ic"><use href="#i-plus"/></svg>Add a Bible (XML)…</button></div>
-        <p class="hint">Any Bible in Zefania, OSIS, OpenSong or Beblia XML format, in any language. It is saved in Google Drive for every device. The file name becomes its short name (<b>NIV.xml</b> → NIV); otherwise the app asks for one.</p>
+        <p class="hint">Any Bible in Zefania, OSIS, OpenSong or Beblia XML format, in any language. It is saved in the library for every device. The file name becomes its short name (<b>NIV.xml</b> → NIV); otherwise the app asks for one.</p>
       </section>
 
       <section class="set-sec">
@@ -750,12 +750,12 @@ if (/^https?:$/.test(location.protocol)) document.write('<link rel="manifest" hr
           <button type="button" class="btn sm danger ghost" id="setDeleteSongs">Delete all songs</button>
         </div>
         <p class="storage-status" id="storageStatus"></p>
-        <p class="hint">The library is kept in Google Drive; this device keeps a copy for offline use. The backup file holds the songs, the current schedule and the settings (not Bibles or images).</p>
+        <p class="hint">The library is kept online (Cloudflare or Google Drive); this device keeps a copy for offline use. The backup file holds the songs, the current schedule and the settings (not Bibles or images).</p>
         <div class="pc-folder">
           <p class="pc-head">Library folder on this computer</p>
           <p class="storage-status" id="pcFolderStatus"></p>
           <div class="btn-row" id="pcFolderBtns"></div>
-          <p class="hint">A copy of the library in an ordinary folder, kept up to date one way from Google Drive. The desktop app and this website (Chrome or Edge) can share it, so this computer downloads the library only once — also after the browser’s data has been cleared. Use the desktop app’s folder, <b>Documents ▸ WorshipLink Library</b>. Don’t put it inside a Google Drive folder on this computer (it would be uploaded again).</p>
+          <p class="hint">A copy of the library in an ordinary folder, kept up to date one way from the library online. The desktop app and this website (Chrome or Edge) can share it, so this computer downloads the library only once — also after the browser’s data has been cleared. Use the desktop app’s folder, <b>Documents ▸ WorshipLink Library</b>. Don’t put it inside a Google Drive folder on this computer (it would be uploaded again).</p>
         </div>
       </section>
     </div>

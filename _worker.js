@@ -18,7 +18,7 @@ const MAX_FILE = 20 * 1048576;   // 1.0.0: 20 MB as Windows counts it (it was 20
 const DEFAULT_PW = '1234';   // the largest file the library takes (videos): 20 MB
 const DIRS = ['root', 'songs', 'bibles', 'schedules', 'backgrounds', 'custom', 'videos', 'templates', 'reports'];
 const KEEP_BIN_MS = 30 * 86400e3;
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 // 1.0.1: small files can be read together, at most this many in one request (GET /api/files?blobs=a,b,…). The answers to
 // list and revs say so ("bulk"), so a device only asks a website that can.
 const BULK = 40, BULK_PART = 262144;

@@ -34,7 +34,7 @@
   const index = { root: new Map(), songs: new Map(), bibles: new Map(), schedules: new Map(), backgrounds: new Map(), custom: new Map(), videos: new Map(), templates: new Map(), reports: new Map() };
 
   class AuthError extends Error { constructor(m) { super(m || 'Google sign-in needed'); this.name = 'AuthError'; } }
-  class OfflineError extends Error { constructor(m) { super(m || 'No connection to Google Drive'); this.name = 'OfflineError'; } }
+  class OfflineError extends Error { constructor(m) { super(m || 'No connection to ' + place()); this.name = 'OfflineError'; } }
   // 17.7.6: the library folder (or one of its folders) is in the Google Drive bin, or deleted for good
   class LibraryGoneError extends Error { constructor(m) { super(m); this.name = 'LibraryGoneError'; } }
 
@@ -288,7 +288,7 @@
   async function cupload(key, name, data, onPart) {
     const r = await cput(cloud, key, name, data, onPart);
     const e = { id: r.id, mtime: r.mtime, size: r.size };
-    index[key].set(name, e);
+    index[key].set(name, e); noteMine(key, name, e);
     return e;
   }
   // For the setup and joining dialogs, and Settings: these take the address given
@@ -436,17 +436,34 @@
     Object.keys(DIRS).forEach((k, i) => { ids[k] = sub[i]; });
     return ids;
   }
+  // 1.0.2: a list of files asked for before this device saved or deleted something, and answered after, is older than what
+  // the device knows. Taken as it came, a presentation or picture just saved vanished from the screen (or went back to how
+  // it was) until the next check, up to a minute later. So what was saved or deleted here since a list was asked for is
+  // put on top of it.
+  const mine = {};   // folder → Map(name → { at, e: the file's entry, or null: deleted, id: of the one deleted })
+  function noteMine(key, name, e, id) { (mine[key] = mine[key] || new Map()).set(name, { at: performance.now(), e: e || null, id: id || '' }); }
+  function withMine(key, map, since) {
+    for (const [name, c] of mine[key] || []) {
+      if (c.at < since) { if (since - c.at > 300000) mine[key].delete(name); continue; }
+      const has = map.get(name);
+      if (!c.e) { if (has && has.id === c.id) map.delete(name); }
+      else if (!has || has.mtime <= c.e.mtime) map.set(name, c.e);   // (saved again on another device meanwhile: that one is newer)
+    }
+    return map;
+  }
   async function listDir(key) {
     if (localOnly) { index[key] = CMLocal.listing(key); return index[key]; }
+    let since = performance.now();
     if (cloud) {   // 1.5.0: one request tells which folders changed (shared by a whole sync); only those are listed again
       const known = crev[key] !== undefined && index[key];
       if (known && ((await cloudRevs())[key] || 0) === crev[key]) return index[key];
+      since = performance.now();
       const r = await capi(`list?dir=${key}` + (known ? `&since=${crev[key]}` : ''));
       canBulk(r);
       if (!r.same) {
         const map = new Map();
         for (const f of r.files) { map.set(f.name, { id: f.blob + '.' + f.parts, mtime: f.mtime, size: f.size }); if (+f.parts === 1) csize.set(f.blob, f.size); }
-        index[key] = map;
+        index[key] = withMine(key, map, since);
       }
       crev[key] = r.rev;
       if (PC()) await PC().prune(key, index[key]);
@@ -468,6 +485,7 @@
     } while (page);
     // 17.7.6: files have disappeared since the last listing: check the folders now (not only every 30 s) before this
     // device (and the library folder on this computer) treats them as deleted
+    withMine(key, map, since);
     const before = index[key];
     if (before && before.size && [...before.keys()].some(n => !map.has(n))) { verifiedAt = 0; await verifyFolders(d); }
     index[key] = map;
@@ -602,7 +620,7 @@
       r = await api('PUT', loc, bytes, { 'Content-Type': mime });
     }
     const e = { id: r.id, mtime: Date.parse(r.modifiedTime), size: Number(r.size || bytes.length) };
-    index[key].set(name, e);
+    index[key].set(name, e); noteMine(key, name, e);
     if (PC()) await PC().put(key, name, e, bytes);
     return e;
   }
@@ -618,7 +636,7 @@
     }
     if (cloud) await cjson('trash', { dir: key, name });
     else await api('PATCH', `${API}/files/${e.id}?fields=id`, JSON.stringify({ trashed: true }), { 'Content-Type': 'application/json' });
-    index[key].delete(name);
+    index[key].delete(name); noteMine(key, name, null, e.id);
     if (PC()) await PC().drop(key, name);
   }
   async function pool(items, n, fn) {
@@ -867,7 +885,7 @@
       if (onProgress) onProgress(off, blob.size);
     }
     const e = { id: r.id, mtime: Date.parse(r.modifiedTime), size: Number(r.size || blob.size) };
-    index[key].set(name, e);
+    index[key].set(name, e); noteMine(key, name, e);
     if (PC()) await PC().put(key, name, e, blob);
     return e;
   }

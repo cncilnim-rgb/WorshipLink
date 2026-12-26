@@ -1,4 +1,4 @@
-# WorshipLink — User Guide (version 1.0.1)
+# WorshipLink — User Guide (version 1.0.2)
 
 A worship presentation app for songs and scripture, in the spirit of EasyWorship, ProPresenter and FreeShow.
 
@@ -6,7 +6,7 @@ It comes two ways, and both are the same app:
 - a **desktop app** for Windows, Mac and Linux, installed on each computer with one installer file (1.1.0). Use it on the computers that drive the projector.
 - a **website** (hosted on Cloudflare) that runs in Chrome or Edge on any computer, and in the browser of phones, tablets and TVs.
 
-The library — songs, Bibles, backgrounds (pictures and moving backgrounds), schedules, presentations (announcements, with their pictures and videos) and the slide style — is kept in the **church's Google Drive**. Every computer and phone signs in with the church's Google account and keeps its own saved copy, so presenting never depends on the internet. Changes can only be made while online; when a device is offline it is **read-only**, so two computers can never make changes that clash. (The desktop app can also be switched to **Offline mode**, to change its own copy on that computer only — section 6.)
+The library — songs, Bibles, backgrounds (pictures and moving backgrounds), schedules, presentations (announcements, with their pictures and videos) and the slide style — is kept online: on the church website on **Cloudflare** (recommended; no Google account, section 2) or in the **church's Google Drive**. (Where this guide says Google Drive, a library on Cloudflare works the same way unless it says otherwise: a computer or phone then uses the church password instead of a Google sign-in.) Every computer and phone uses that one library and keeps its own saved copy, so presenting never depends on the internet. Changes can only be made while online; when a device is offline it is **read-only**, so two computers can never make changes that clash. (The desktop app can also be switched to **Offline mode**, to change its own copy on that computer only — section 6.)
 
 ---
 
@@ -58,14 +58,14 @@ The library — songs, Bibles, backgrounds (pictures and moving backgrounds), sc
         └── each device keeps a saved copy of the whole library: it presents without internet (read-only)
 ```
 
-**What you received** (WorshipLink 1.0.1)
+**What you received** (WorshipLink 1.0.2)
 
 | Folder | What it is |
 |---|---|
 | `Web/church-app/` | The website, for the optional syncing (Setup Guide). `js/config.js` holds your Google settings; it comes empty. |
-| `Windows Desktop/` | Desktop app for Windows 10 / 11 (64-bit): `WorshipLink-Setup-1.0.1.exe`, the setup program |
-| `Linux Desktop/` | Desktop app for Linux (64-bit) with `.deb` packages (Ubuntu, Linux Mint, Debian…): `worshiplink_1.0.1_amd64.deb` |
-| `Apple Desktop/` | Desktop app for Mac: `WorshipLink-1.0.1-Mac-Apple-chip.dmg` for M1 and later, `WorshipLink-1.0.1-Mac-Intel.dmg` for Intel Macs |
+| `Windows Desktop/` | Desktop app for Windows 10 / 11 (64-bit): `WorshipLink-Setup-1.0.2.exe`, the setup program |
+| `Linux Desktop/` | Desktop app for Linux (64-bit) with `.deb` packages (Ubuntu, Linux Mint, Debian…): `worshiplink_1.0.2_amd64.deb` |
+| `Apple Desktop/` | Desktop app for Mac: `WorshipLink-1.0.2-Mac-Apple-chip.dmg` for M1 and later, `WorshipLink-1.0.2-Mac-Intel.dmg` for Intel Macs |
 | `Starter Library/` | *WorshipLink Starter Library*: 8 public-domain hymns and two public-domain Bibles (Young's Literal Translation, Ang Dating Biblia 1905) to import with **Import a library folder…** (section 5). KJV is built into the app. |
 | `Developer/` | The source code (website and Electron desktop project, with `DEVELOPER-GUIDE.md`) and the automated tests |
 | `Documents/` | *START HERE*, the *WorshipLink Setup Guide*, the user's manual (.docx and .pdf), this guide, the release notes (`RELEASE-NOTES.md`) and the licence |
@@ -78,6 +78,15 @@ The library — songs, Bibles, backgrounds (pictures and moving backgrounds), sc
 1. **Everyone signs in with the same church Google account** (with the library in Google Drive). The app can only see the files it created in that account's Drive. With the library on Cloudflare, computers join with the website name and the church password instead.
 2. **Add and change things in the app**, not by uploading files into the Drive folder by hand (the app can't see files it didn't put there).
 3. **Changes need internet.** Offline, a device shows its saved copy and everything still presents, but nothing can be changed until it's back online.
+
+**New in 1.0.2** (24 December 2026: WorshipLink says the right thing about where the library is, and what you just saved stays on the screen; nothing has to be set up again)
+- **The loading screen says *Syncing online*** and *Synced online* (desktop app). It named Google Drive, also when the library is on Cloudflare: it shows before the app knows which.
+- **Fixed: a closed library on Cloudflare asked for the Google sign-in** on the loading screen and in the first steps card. It asks for the church password.
+- **Fixed: the schedule said *Read-only · offline*** to anyone online who hadn't entered the church password, and its tip said to sign in to Google. It says *Read-only* and to enter the church password.
+- **Fixed: Google Drive was named in other messages** with the library on Cloudflare, or in Offline mode: the schedule's name and tip, deleting, importing, restoring, videos added, *Delete all songs*, and the answer a phone remote gets when an item can't be added.
+- **Fixed: a presentation, picture or video just saved could vanish from its list for up to a minute** when WorshipLink was syncing at that very moment (nothing was lost; it came back with the next check). It stays.
+- **Fixed: a Bible just added, a library folder just imported or a backup just restored could take up to a minute to show**, for the same reason. It shows at once.
+- **Help and the manual tell both ways**, Cloudflare and Google Drive.
 
 **New in 1.0.1** (23 December 2026: quicker, and seven things put right; nothing looks different and nothing has to be set up again)
 - **Big song libraries are lighter.** The Songs list draws the rows on the screen and the rest as you scroll to them, instead of every song of the library at each start and at each key typed in the search. With 3,000 songs the page holds a seventh of what it did, typing in the search is about twice as quick and a start does a third less work. With a few hundred songs, typing in the search is about a fifth quicker.
@@ -267,7 +276,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 **Getting it onto a computer:** on that computer, open your WorshipLink website and click **Desktop app** at the top. With the installers in a GitHub release (1.4.2), it downloads the file this computer needs straight away; with a Google Drive folder, it names the file and opens the folder. Without a `desktopLink` in `js/config.js` (0.0.1), it uses WorshipLink's own releases on GitHub (github.com/cncilnim-rgb/WorshipLink); set one only to send people somewhere else — the *WorshipLink Setup Guide*, step 4 and *The desktop app on GitHub*. Or download the file from the page where you got WorshipLink (Windows, Mac or Linux, below). Later versions: the desktop app offers them itself (Update now…).
 
 ### Windows 10 / 11
-1. Open `WorshipLink-Setup-1.0.1.exe`. If the browser says it isn't commonly downloaded, choose **Keep**.
+1. Open `WorshipLink-Setup-1.0.2.exe`. If the browser says it isn't commonly downloaded, choose **Keep**.
 2. The first time, Windows may say **"Windows protected your PC"**: click **More info → Run anyway**. (The app isn't signed with a paid code-signing certificate.)
 3. Choose **Only for me** (it goes in your own folder; no administrator needed) or **Anyone who uses this computer** (asks for an administrator), click **Next**, keep the folder it offers, and click **Install**.
 4. **WorshipLink Desktop** is added to the **Start menu** and the **desktop**. Leave **Run WorshipLink** ticked and click **Finish** to open it.
@@ -277,7 +286,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 *A computer with WorshipLink from before 1.1.0* (a WorshipLink folder or a single `WorshipLink.exe`, nothing installed): install 1.1.0, then delete the old folder or file and any shortcut to it. Nothing else moves.
 
 ### Mac
-1. Choose the right file: **Apple menu → About This Mac**. *Chip: Apple M…* → `WorshipLink-1.0.1-Mac-Apple-chip.dmg`; *Processor: Intel…* → `WorshipLink-1.0.1-Mac-Intel.dmg`.
+1. Choose the right file: **Apple menu → About This Mac**. *Chip: Apple M…* → `WorshipLink-1.0.2-Mac-Apple-chip.dmg`; *Processor: Intel…* → `WorshipLink-1.0.2-Mac-Intel.dmg`.
 2. Double-click it. In the window that opens, drag **WorshipLink** onto **Applications**. Then eject the WorshipLink disk (⏏ next to it in Finder's sidebar).
 3. The first time, macOS blocks it because it isn't signed by an Apple-registered developer:
    - **macOS 15 (Sequoia) and later:** open WorshipLink from Applications → **Done** → **System Settings → Privacy & Security** → scroll down to **Security** → *"WorshipLink" was blocked…* → **Open Anyway** → **Open Anyway** → enter your Mac password.
@@ -289,7 +298,7 @@ Each computer installs it once, with the installer for its system (1.1.0; before
 
 ### Linux (64-bit, .deb)
 For Ubuntu, Linux Mint, Debian, Zorin OS, Pop!_OS and the other Linux systems that install `.deb` packages.
-1. Install `worshiplink_1.0.1_amd64.deb`: right-click it → **Open With → App Center** (Ubuntu; elsewhere, the system's software installer) → **Install**, and type your password. Or in a terminal, in the folder with the file: `sudo apt install ./worshiplink_1.0.1_amd64.deb`.
+1. Install `worshiplink_1.0.2_amd64.deb`: right-click it → **Open With → App Center** (Ubuntu; elsewhere, the system's software installer) → **Install**, and type your password. Or in a terminal, in the folder with the file: `sudo apt install ./worshiplink_1.0.2_amd64.deb`.
 2. Open **WorshipLink Desktop** from the applications menu (or type `worshiplink` in a terminal).
 3. **A new version:** install its `.deb` the same way; it replaces the old one. The library, settings and sign-in stay.
 4. **To remove it:** `sudo apt remove worshiplink` (the library and settings stay in your home folder).
@@ -308,7 +317,7 @@ The package puts the app in `/opt/WorshipLink` and sets up the browser sandbox i
 
 Google may ask a new computer to confirm it's you (a 2-step check, or a phone number). With 2-Step Verification and **Google prompts** on a phone that is signed in to the church's account, that is one tap; tick **Don't ask again on this computer**.
 
-**The loading screen (1.0.0).** Every time the desktop app opens, a small window shows what it is doing: **Starting**, the **library on this computer** (how many songs, Bibles and backgrounds), **Syncing with Google Drive** (with *Downloading songs — 12 of 40* when songs changed elsewhere), then **Ready**. It closes by itself — usually within a few seconds — and the app appears. Without internet it says **No connection to Google Drive** and opens with the copy on the computer (read-only); on a new computer it says **Sign in to Google** and opens to the sign-in. If syncing takes longer than about 8 seconds (for example the first download), the app opens anyway and the sync carries on, shown in the library button. It never waits longer than 30 seconds.
+**The loading screen (1.0.0).** Every time the desktop app opens, a small window shows what it is doing: **Starting**, the **library on this computer** (how many songs, Bibles and backgrounds), **Syncing online** (with Cloudflare or Google Drive; *Downloading songs — 12 of 40* when songs changed elsewhere), then **Ready**. It closes by itself — usually within a few seconds — and the app appears. Without internet it says **No connection** and opens with the copy on the computer (read-only); on a new computer it says **Sign in to Google** and opens to the sign-in. If syncing takes longer than about 8 seconds (for example the first download), the app opens anyway and the sync carries on, shown in the library button. It never waits longer than 30 seconds.
 
 If the app says **the Google setting could not be read** from the website, the website's `js/config.js` doesn't have the desktop values yet (section 2, step 8), or the computer couldn't reach the website. Upload `config.js` and click **Save** again — or paste the *Desktop app* client ID and secret into **Settings → Library** on that computer (they're then kept on that computer).
 
@@ -343,13 +352,13 @@ The button at the top of the window, next to the church name, shows where the de
 | **Google Drive** | Signed in and online. Changes are allowed and go straight to Google Drive. Click it to sync now. |
 | **Sign in to Google** (gold) | Not signed in, or the sign-in ran out. The saved copy is shown, **read-only**. Click to sign in. |
 | **No connection · read-only** | No connection to Google. The saved copy is used; changes are possible again when the internet is back. (Since 1.0.0 also when the desktop app starts without a connection — before, it said *Sign in to Google*. It reconnects by itself; clicking tries at once, no sign-in needed.) |
-| **Offline mode** (amber, desktop app) | Switched to Offline mode on purpose: the library folder on this computer is used and changed, and Google Drive isn't. Click it to open Settings → Library. See [Online and Offline mode](#online-and-offline-mode-desktop-app). |
+| **Offline mode** (amber, desktop app) | Switched to Offline mode on purpose: the library folder on this computer is used and changed, and nothing is synced. Click it to open Settings → Library. See [Online and Offline mode](#online-and-offline-mode-desktop-app). |
 | **Cloudflare** (0.0.1) | The library is on the church website on Cloudflare and this device has the church password. Changes go straight to Cloudflare. Click it to sync now. |
 | **Read-only · Enter password** (0.0.1) | The library is on Cloudflare, without the church password on this device: everything can be searched, previewed and presented, nothing changed. Click it to type the password. (**Enter the church password**: the library is Closed without it.) |
 
 **Sync status (1.0.0).** While a sync downloads anything — and during the first sync after the app starts, or when you click the button — the library button shows a spinner and how far it is: **Syncing songs 120/389** (on smaller screens *Syncing 120/389*, on the narrowest just the spinner; then the Bibles, backgrounds and videos the same way). Afterwards it shows **✓ Up to date** for a few seconds. The quiet checks every minute show nothing unless they download something. Hover over the button to see when it last synced.
 
-**Syncing.** Every device checks Google Drive about once a minute and whenever its window comes to the front, and downloads only what changed. A change made on one computer shows up on the others within about a minute — the open schedule within about 15 seconds. Videos download in the background (progress at the bottom of the window).
+**Syncing.** Every device checks the library online about once a minute and whenever its window comes to the front, and downloads only what changed. A change made on one computer shows up on the others within about a minute — the open schedule within about 15 seconds. Videos download in the background (progress at the bottom of the window).
 
 **Progress cards for long jobs (0.0.1).** A restore, a backup, Switch to Online or Offline, a video upload, an import or a schedule zip that takes more than a moment shows a card at the bottom of the screen, where the messages appear: what it is doing, a bar, how many files and MB are done, and about how long is left. A job with several steps (Switch to Online, for example) ticks each step off. The card is only on this computer's screen — never on the projector, the stream or the phones.
 - **Hide** puts the card away while the job goes on, in a button at the top (*1 job · 41%*); click that button for the list of jobs, where **Show card** brings a card back.
@@ -357,7 +366,7 @@ The button at the top of the window, next to the church name, shows where the de
 - Done: the card turns green and closes by itself after 15 seconds (a hidden job just shows a message). Stopped (the internet went away, for example): the card stays, and opens again if it was hidden, with where it stopped and what to do, often with a button to try again.
 - Jobs done in a second or two only show a message. What WorshipLink does by itself — the weekly backup, downloading moving backgrounds, copying the library onto this computer — only shows in the button at the top.
 
-**What goes into Google Drive** (shared by every device): songs, Bibles, backgrounds (pictures and moving backgrounds), schedules, presentations with their pictures and videos, and the slide style with the church name, logo and chosen background (`settings.json`).
+**What goes into the shared library** (for every device): songs, Bibles, backgrounds (pictures and moving backgrounds), schedules, presentations with their pictures and videos, and the slide style with the church name, logo and chosen background (`settings.json`).
 **What stays on each device:** which schedule is open, the screens chosen in Activate screen (with their slide shapes and the Stream Screen's sound), panel sizes, the Connect code (link and PIN), and the *Auto show* and song-search choices.
 
 **Read-only mode** (offline or signed out): Import, New song, Edit, Delete, Add pictures or videos, Add a Bible, changing the schedule or presentations and the shared slide-style settings are dimmed or hidden, and clicking them explains why. Presenting, searching and previewing all work as usual, from the saved copy (videos included, once downloaded). **Choosing a background still works** (1.4.2): see section 10.
@@ -372,7 +381,7 @@ The button at the top of the window, next to the church name, shows where the de
 **Deleting** a song, schedule, template, presentation, Bible or background asks you to **type the word Delete** first (capitals don't matter): the Delete button only works once it is typed. **Cancel** keeps everything as it was. Online, a deleted file goes to the Google Drive Bin, where it can be restored for 30 days.
 
 ### Online and Offline mode (desktop app)
-The desktop app normally works **Online**: the library is in Google Drive, as described above, and without internet the computer's copy is read-only.
+The desktop app normally works **Online**: the library is on Cloudflare or in Google Drive, as described above, and without internet the computer's copy is read-only.
 **Offline mode** is for working on one computer apart from the others, for example somewhere without internet: the **library folder on this computer** (below) becomes the library. Songs, schedules, presentations, Bibles, backgrounds and the slide style can all be changed, and they are saved in that folder only. Nothing is sent to Google Drive, and other devices don't see these changes.
 
 - **Switch to Offline** (Expert mode): Settings → Library → **Switch to Offline…**, then type **Offline** and click **Switch to Offline**. When the computer is online and signed in, the whole library is first copied into the folder (this can take a while the first time; the progress card shows how far it is). Without internet, the copy already in the folder is used.
@@ -399,7 +408,7 @@ A copy of the library in an ordinary folder on the computer: `Songs`, `Bibles`, 
 
 | Area | What it does |
 |---|---|
-| **Top bar** | Library status (Google Drive) · **Activate screen** · **Connect** · Fullscreen here · Share screen (computers) · **Desktop app** (website on a computer) · **Help** (the user's manual) · **Settings**. **Activate screen** (0.0.1; was Main Screen, Stage and Stream) is a split button: click its name to turn on the screens of this computer (a green dot shows they are on); **▾** opens its panel with **Assign screen**, **Identify**, each output's **Slide shape** and the livestream's settings (section 13). **Connect** is one QR code for every phone, tablet and TV (1.4.2), with the cameras and the lower third links for OBS (0.0.1). |
+| **Top bar** | Library status (Cloudflare or Google Drive) · **Activate screen** · **Connect** · Fullscreen here · Share screen (computers) · **Desktop app** (website on a computer) · **Help** (the user's manual) · **Settings**. **Activate screen** (0.0.1; was Main Screen, Stage and Stream) is a split button: click its name to turn on the screens of this computer (a green dot shows they are on); **▾** opens its panel with **Assign screen**, **Identify**, each output's **Slide shape** and the livestream's settings (section 13). **Connect** is one QR code for every phone, tablet and TV (1.4.2), with the cameras and the lower third links for OBS (0.0.1). |
 | **Schedule** (left) | The service order, with its name and *Saved* above it and **Add section** below. Click an item to preview it; double-click to send it live. Drag to reorder. |
 | **Preview** (centre) | All slides of the selected song or passage, on plain black (only Live and the screens use the background). **Click a slide to put it on screen.** |
 | **Live** (right) | What the congregation sees now, with ‹ › and **Clear / Logo / Black / Background** (another background at random), video controls when a video plays, the loop bar when a looping presentation is live, the live slide list and *Up next*. |
@@ -438,7 +447,7 @@ Next, a list shows each song found, where it came from, its CCLI number and how 
 - A song the library already has — the same title and artist, the same CCLI number, or the same title with the library's artist among the file's writers (the list says whether the words are the same): **Keep existing** leaves the library's song as it is, **Keep both** adds the file's song with *(2)* after its title. The same song twice in the chosen files is shown the same way. **For every song already there** sets them all at once.
 - Files that can't be read are listed with the reason; pictures and other files are left out; a Bible file among them is added as a Bible.
 
-**Import** saves the songs into Google Drive (or this computer's library in Offline mode), and they appear on every device. (For a whole library folder — songs, Bibles and backgrounds at once, songs that exist updated — **Import a library folder…**, section 5.)
+**Import** saves the songs into the shared library (or this computer's library in Offline mode), and they appear on every device. (For a whole library folder — songs, Bibles and backgrounds at once, songs that exist updated — **Import a library folder…**, section 5.)
 
 **File format**
 - File name: `Title -by- Artist.txt` (also accepted: `Title by Artist.txt` or `Title.txt`)
@@ -467,7 +476,7 @@ Optional lines at the very top: `Title:`, `Artist:`, `Key:`, `CCLI:` (the song's
 **Working with songs**
 - **Search:** the box next to it chooses what to search — **All** (title, artist and lyrics), **Title** (song titles only) or **Lyrics** (the words only). While searching the lyrics, the list shows the line that matches, with the words highlighted, instead of the first line. Each computer remembers its choice.
 - **Click** a song to preview it; **double-click** or **+** adds it to the schedule; you can also drag it into the schedule.
-- **New song** / **Edit song** opens the editor. The *Insert* buttons add `[Verse]`, `[Chorus]`, `[Bridge 2]` and the other section headers. Below the lyrics the editor counts the sections and slides. **Save song** writes it to Google Drive. **Delete** asks you to type **Delete** first.
+- **New song** / **Edit song** opens the editor. The *Insert* buttons add `[Verse]`, `[Chorus]`, `[Bridge 2]` and the other section headers. Below the lyrics the editor counts the sections and slides. **Save song** writes it to the shared library. **Delete** asks you to type **Delete** first.
 - **Import…** never changes a song the library has: **Keep existing** or **Keep both** (above). **Import a library folder…** and **Restore backup…** do update a song with the same title and artist.
 - **CCLI report…** lists the songs shown in a period: **Last 6 months** (at first), **This year**, **Last year** or **Choose dates**. For each: its CCLI number, the days it was shown, the days it was also on the live stream (for a CCLI Streaming Licence) and when it was last shown, with totals and the church's licence number at the top. A song counts **once a day**, however many times it goes up, as CCLI counts it, and only while a screen is on — the Main Screen, the Stage, **Fullscreen here**, a phone, tablet or TV on Connect, or the live stream: the Preview, Black, Logo and Clear don't count, and neither does a song tried out with no screen on. Songs with the same CCLI number are one song. Each computer keeps what it showed in a small file of its own each month, in the library's **Reports** folder (`Song usage 2026-12 (k3x9q2).json`), so the report covers every computer, and a song shown on two computers on one day still counts once; a computer without a library keeps them in its browser. What a computer showed in Offline mode goes to Google Drive when it is switched back to Online, and **Restore** never takes anything out of Reports. **Add it** opens a song with no CCLI number in the editor. **Copy** copies the table (paste it into a spreadsheet or an e-mail); **Download for a spreadsheet (.csv)** saves it. WorshipLink sends nothing to CCLI. The count starts with 1.4.3.
 - **Export all** downloads the whole library as a zip in the same format (also a handy backup).
@@ -547,8 +556,8 @@ Next to the search box are two small buttons, **Smart** and **Classic**. The app
 
 ## 10. Backgrounds
 
-The **Backgrounds** tab shows the backgrounds in Google Drive: pictures, and **moving backgrounds** (short looping videos, marked **▶ Moving**).
-- **Add pictures or videos** saves them into Google Drive. Pictures: JPG or PNG; large photos are resized to 1920×1080. Moving backgrounds: MP4 (or WebM), ideally a short seamless loop in 1080p, at most 300 MB (with the library on Cloudflare, at most **20 MB**). Uploading shows its progress at the bottom of the window.
+The **Backgrounds** tab shows the library's backgrounds: pictures, and **moving backgrounds** (short looping videos, marked **▶ Moving**).
+- **Add pictures or videos** saves them into the library. Pictures: JPG or PNG; large photos are resized to 1920×1080. Moving backgrounds: MP4 (or WebM), ideally a short seamless loop in 1080p, at most 300 MB (with the library on Cloudflare, at most **20 MB**). Uploading shows its progress at the bottom of the window.
 - **Click** a background to use it behind all slides; **No background** switches it off. The choice is part of the shared slide style, so every device uses it.
 - A moving background plays **silently and loops** behind the words, on the projector, on **Fullscreen here** and in the Live preview. It rests while **Black** is on and while a picture or video slide fills the screen, and carries on afterwards.
 - Every computer downloads its own copy of a moving background in the background (progress at the bottom). Until then — and on the TV screens, which can't play it — its **first frame** is shown as a still picture.
@@ -577,7 +586,7 @@ The **Custom** tab holds **presentations** you make in the app. A presentation w
 - **Text slide**, **Picture slides…** (several pictures at once, one slide each) and **Video…** add slides; **▲ ▼** reorder them and **✕** removes one. Each slide shows a small preview of how it will look.
 - Pictures are made smaller (at most 1920×1080) before they are saved.
 - **Videos:** use MP4 files (they play everywhere; some iPhone `.mov` clips don't play on Windows or Linux). Each video slide has **Loop** (plays again and again — for example a video running before the service) and **Sound**. The video is uploaded to Google Drive (a **Videos** folder) when you click **Save** — the progress shows at the bottom. Every other computer then downloads its own copy in the background, so videos also play offline. Keep them reasonably small: a few minutes of 1080p is fine; the app asks before using a video over 300 MB and refuses one over 1 GB. With the library on Cloudflare a video can be up to **20 MB** (about a minute in 720p).
-- **Click** a presentation to preview its slides; **+**, double-click or dragging adds it to the schedule. The pencil, or **Edit presentation** above the preview, opens it again. **Delete** (in the editor) removes the presentation and its pictures and videos from Google Drive.
+- **Click** a presentation to preview its slides; **+**, double-click or dragging adds it to the schedule. The pencil, or **Edit presentation** above the preview, opens it again. **Delete** (in the editor) removes the presentation and its pictures and videos from the library.
 - **Live stream** (under each slide): what the Stream Screen, the Zoom/OBS window, the camera links and the OBS lower-third link show for that slide. **Lower third** (the usual) shows the slide's text — or the text typed in the box under it, which is how a **picture or video slide** gets a lower third too (otherwise it has none). **The whole slide** shows the slide itself, full screen, in place of the camera — for a poster you want online viewers to see (a video slide shows as its first picture).
 - **Loop** (at the top of the editor): tick it and choose the **seconds per slide**. When the presentation is live, it moves on by itself and **starts again after the last slide** — for announcements before the service. A video slide plays to its end first (unless the video itself loops). **Black**, **Logo** and **Clear** pause it; **Next / Previous** still work, and Next on the last slide moves on to the next schedule item. Under Live, a bar shows when the next slide comes, with **Pause loop**.
 
@@ -590,11 +599,11 @@ The **Custom** tab holds **presentations** you make in the app. A presentation w
 
 ## 12. Schedule (service order)
 
-The schedule is kept in **Google Drive** and syncs by itself: build it on one computer (or at home on the website) and it appears on the others.
+The schedule is kept in the shared library (on Cloudflare or in Google Drive) and syncs by itself: build it on one computer (or at home on the website) and it appears on the others.
 
-- **The name** of the open schedule is shown above it, with *Saved* / *Saving…* / *Read-only*. Every change is saved to Google Drive about a second later — there is no Save button. **Click the name to rename** the schedule.
+- **The name** of the open schedule is shown above it, with *Saved* / *Saving…* / *Read-only*. Every change is saved online about a second later — there is no Save button. **Click the name to rename** the schedule.
 - **New** starts a new schedule: give it a name (the date, e.g. *2026-11-15 Service*, is suggested) and choose to start from a **Blank schedule** or a **template** (below).
-- **Open** lists the schedules in Google Drive, newest first, with **Delete**; the one open now is marked.
+- **Open** lists the library's schedules, newest first, with **Delete**; the one open now is marked.
 - Every computer with the same schedule open gets changes from the others within about 15 seconds. A computer with no schedule open opens the latest one by itself; when a new schedule is made on another computer, the others mention it (use **Open** to switch).
 - If two people change the same schedule at the same moment, both changes are kept (items added on both sides, items removed on either side, and so on).
 - Offline or signed out, the schedule is read-only (it still presents normally).
@@ -614,7 +623,7 @@ On a device that has never signed in to Google, the schedule stays on that devic
 A **template** is a schedule to start from: its sections, and the songs, readings and presentations used every week (for example *Sunday service* or *Communion Sunday*).
 - **Make one:** build the schedule, then **New → Save the open schedule as a template…** and give it a name. Saving under a name that exists asks before replacing it.
 - **Use one:** **New** → choose the template (it shows what is in it) → the name becomes the date and the template's name → **Create**. The new schedule is a copy: changing it never changes the template.
-- **✕** next to a template deletes it. Templates are kept in Google Drive (folder **Templates**), so every computer has them; they need the internet, like making a new schedule.
+- **✕** next to a template deletes it. Templates are kept in the library (folder **Templates**), so every computer has them; they need the internet, like making a new schedule.
 
 ### A schedule to another computer (1.4.3)
 For a computer that uses another library (another Google account, or Offline mode), or a church that borrows a service:
@@ -871,7 +880,7 @@ At the foot of the **Preview** there is a **Notes** bar. Click it (or drag its t
 - **Loop 10 s:** with it ticked, the notes on the screen move to the next slide every 10 seconds and start again after the last. ← → or **Pause loop** stops it.
 - The name you give the notes is never shown on the screen.
 - Notes go to the projector, TVs and the Stage Screen. The **live stream's lower third stays empty** while notes are on the screen.
-- Notes are **kept on this computer**, one set for each schedule (they are not saved to Google Drive, so another computer doesn't see them). A renamed schedule keeps its notes.
+- Notes are **kept on this computer**, one set for each schedule (they are not synced, so another computer doesn't see them). A renamed schedule keeps its notes.
 
 ---
 
@@ -988,9 +997,9 @@ Open with **Settings**, at the right of the top bar (⚙ on a smaller screen): *
 - **Bible:** the translations in a table — **Use**, **Abbreviation**, **Description**, **Language** and **Remove** — and **Add a Bible (XML)…** (section 9).
 - **Church info:** the church name, the **CCLI licence number** (1.4.3: shown with the song credits and at the top of the CCLI report; shared, like the name), and the **Church logo**: shown at the top left of the app and by the **Logo** button. No logo comes with the app: choose the church's logo file here once (every device gets it). **Remove** takes it away again; without a logo, the top left shows the WorshipLink mark and the **Logo** button shows the church name.
 - **Tithes:** **Account name**, **Account details** (number), **Code** and **Reference** — what the Tithes slide shows (section 9).
-- **Data:** permanent-storage status, **Download backup**, **Restore backup…** (restoring puts the backup's songs into Google Drive).
+- **Data:** permanent-storage status, **Download backup**, **Restore backup…** (restoring puts the backup's songs into the library).
 
-The church name, logo, CCLI licence number, slide style, the Bible table's ticks and languages, and the tithes details are **shared**: they are saved in Google Drive (`settings.json`), so every device looks the same. They can only be changed while online and signed in — offline they are greyed out with a note. The theme, the letter-keys switch, the screens chosen in Activate screen (with their slide shapes and the Stream Screen's sound) and panel sizes are per device.
+The church name, logo, CCLI licence number, slide style, the Bible table's ticks and languages, and the tithes details are **shared**: they are saved in the library (`settings.json`), so every device looks the same. They can only be changed while online and signed in — offline they are greyed out with a note. The theme, the letter-keys switch, the screens chosen in Activate screen (with their slide shapes and the Stream Screen's sound) and panel sizes are per device.
 
 **Mode on this computer** (0.0.1), the first line: **Standard** or **Expert**. Standard leaves out Keyboard shortcuts, Slide style, Bible, Tithes and Data here, and in Settings → Library the Google setup form and Switch to Offline (Set up syncing stays); outside Settings, Fullscreen here, Share screen, Desktop app, Export all, CCLI report, the schedule's Export and Import, and the panel's More settings. A new computer starts in Standard, one that used WorshipLink before in Expert; switching changes nothing else. The **Expert** tag beside the version opens this setting. A computer set up by someone else can be started in a mode with the environment variable `CP_UI_MODE=standard` or `expert` (desktop app, first start only).
 
@@ -1014,7 +1023,7 @@ The church name, logo, CCLI licence number, slide style, the Bible table's ticks
 
 | Problem | Fix |
 |---|---|
-| **Switch to Online says "Still in Offline mode"** (desktop app) | Switching back to Online needs the internet and the Google sign-in, because the library is loaded from Google Drive again. Check the internet and try again; nothing was wiped meanwhile. |
+| **Switch to Online says "Still in Offline mode"** (desktop app) | Switching back to Online needs the internet (and, with Google Drive, the Google sign-in), because the library is loaded from online again. Check the internet and try again; nothing was wiped meanwhile. |
 | **"No WorshipLink website answers at …"** (Set up syncing → Cloudflare) | Check the website name and that Cloudflare finished the upload. |
 | **"The website is there, but its library database isn't linked yet"** | The D1 database `worshiplink`, linked as `LIBRARY`, then the website uploaded again (section 3, *The library on Cloudflare*, steps 2 and 3). |
 | **"This device needs the church password again"** | It was removed in Settings → Library, or the password changed: click **Read-only · Enter password** at the top. |
@@ -1030,10 +1039,10 @@ The church name, logo, CCLI licence number, slide style, the Bible table's ticks
 | **The gold "Sign in to Google" button comes back on the website** | Normal: a website's Google sign-in lasts about an hour. Click it to sign in again. Presenting carries on meanwhile. |
 | **A computer with WorshipLink was lost or stolen** | Take WorshipLink's access away everywhere in the church's Google account (**Security → Your connections to third-party apps & services → WorshipLink → Delete all connections**), then sign in again on the computers you still use. Change the Google password if it was saved on that computer. |
 | **Everything is greyed out / "Read-only"** | The device is offline or signed out (top button). Connect to the internet or sign in. Presenting still works. |
-| **A song added on another computer doesn't appear** | Wait a minute or click the **Google Drive** button at the top. Check in **Settings → Library** that both devices use the same Google account. |
+| **A song added on another computer doesn't appear** | Wait a minute or click the library button at the top (**Cloudflare** or **Google Drive**). Check in **Settings → Library** that both devices use the same website name, or the same Google account. |
 | **Files put into the Drive folder by hand don't appear** | The app can only see files it created itself. Add them with **Import** / **Add a Bible** / **Add pictures or videos** in the app. |
 | **"You signed in as …, but this device's library came from …"** | Someone signed in with a different Google account. **Cancel** keeps the church library (and signs out); **OK** switches the device to the other account's library. |
-| **Importing the library folder stopped half-way** | Do the same import again (section 5): what is already in Google Drive isn't doubled. |
+| **Importing the library folder stopped half-way** | Do the same import again (section 5): what is already in the library isn't doubled. |
 | **Two translations: a translation isn't in the second list, or it says "n/a"** | Only translations that number every verse can be paired; MSG can't (section 9). With MSG first, only *Tithes* is offered. |
 | **Tithes: "First type the tithes details"** | Fill in Settings → **Tithes** (needs the internet and the sign-in, like the rest of the slide style). |
 | **The Stage Screen opens on the wrong screen** | **Activate screen ▾** → **Assign screen**: set the wrong screen to **Not used** and the stage monitor's list to **Stage Screen** (**Identify** shows which is which). |
